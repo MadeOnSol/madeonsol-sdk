@@ -32,11 +32,11 @@ console.log(`${events.length} recent first-touch events from S-tier scouts:\n`);
 for (const e of events) {
   const fk = e.first_kol;
   const sym = e.token_symbol ?? e.token_mint.slice(0, 8);
-  const age = e.token_age_seconds != null
-    ? `${Math.round(e.token_age_seconds / 60)}m old`
+  const age = e.token_age_minutes != null
+    ? `${Math.round(e.token_age_minutes)}m old`
     : "age ?";
   const score = fk.scout_score != null ? `${fk.scout_score}%` : "?";
-  const time = new Date(e.touched_at).toLocaleTimeString();
+  const time = new Date(e.first_buy_at).toLocaleTimeString();
 
   console.log(`[${time}]  ${fk.name ?? "(unnamed)"}  scouted  ${sym}  (${age}, scout_score=${score})`);
 }
