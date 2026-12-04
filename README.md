@@ -10,7 +10,7 @@
 > ⭐ **[Star on GitHub](https://github.com/madeonsol/madeonsol-sdk)** if you find this useful · 📂 **[Examples](./examples/)** · 📚 **[API docs](https://madeonsol.com/api-docs)**
 
 Official TypeScript/JavaScript SDK for the **[MadeOnSol](https://madeonsol.com) Solana API** — zero dependencies, fully typed, works in Node.js ≥ 18 and edge runtimes.
-> Real-time Solana trading intelligence: track 1,069 KOL wallets with <3s latency on paid keys and x402 pay-per-call (free-tier live feeds are 5-min delayed), score 23,000+ Pump.fun deployers, surface early deploy observations with separate execution evidence, detect multi-KOL coordination, score token rug-risk 0–100 with a transparent factor breakdown, expose the bundle cohort that bought a token together and how much of supply it still holds, verify any wallet's current on-chain holdings with airdrop/insider `transfer_delta` detection, push every pump.fun graduation the second it bonds, and stream every DEX trade across 9+ programs. Free tier: 200 requests/day across 40+ endpoints (live feeds 5-min delayed) — no signup payment. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing).
+> Real-time Solana trading intelligence: track 1,100+ active KOL wallets with <3s latency on paid keys and x402 pay-per-call (free-tier live feeds are 5-min delayed), score 85,000+ reputation-profiled Pump.fun deployers, surface early deploy observations with separate execution evidence, detect multi-KOL coordination, score token rug-risk 0–100 with a transparent factor breakdown, expose the bundle cohort that bought a token together and how much of supply it still holds, verify any wallet's current on-chain holdings with airdrop/insider `transfer_delta` detection, push every pump.fun graduation the second it bonds, and stream every DEX trade across 9+ programs. Free tier: 200 requests/day across 40+ endpoints (live feeds 5-min delayed) — no signup payment. Get a key at [madeonsol.com/pricing](https://madeonsol.com/pricing).
 
 > **Migrating to 4.0.0.** Runtime API behaviour is not intentionally changing: the server sends exactly what it sent before. The breaking change is the corrected public **type contract**. Several 3.x response types described field names and shapes the API never returned, so code that compiled against them read `undefined` at runtime. Rewritten or renamed types: `KolWalletProfile` (`kol` / `stats` / `scores` / `peer_ranks` / `recent_trades` / `pnl_by_token`), `KolTokenActivity` (`token_mint` / `summary` / `kols[]`), alpha linked wallets (`linked`, was `linked_wallets`), `DeployerTokenRow` (`token_mint`, was `mint`), wallet-tracker trade events (`slot`, `ingested_at`, `ordered_by`, `next_cursor_slot`; keys the API never sent are now optional and `@deprecated`), `DeployerProfileResponse` (from 3.0.0). Several previously required fields are now optional because the API omits or nulls them. Update the field names your code reads; no request-side change is needed.
 
@@ -38,7 +38,7 @@ Official TypeScript/JavaScript SDK for the **[MadeOnSol](https://madeonsol.com) 
 
 > **New in 2.28.0 — stream recovery: resume cursor, de-duplication, honest gaps.** The managed stream now tracks the cursor `{ instance, seq, ts }` of the last frame your handlers finished and resumes after it on every reconnect (the v1 `resume` request, with an automatic fallback to `replay_since_seq` / `replay_since_ts` on older servers). Delivery is at-least-once, de-duplicated by event `id`; new lifecycle events `cursor`, `replay`, `gap` (what could not be recovered — a `seq` gap is never loss) and `fatal`. Close codes are handled: 4001 re-fetches the token (bounded), 4002 waits ≥ 60 s instead of looping every second, 4003 stops, 4008 resumes; the backoff resets only after a `subscribed` ack. Every server `warning` frame is emitted (incl. `channels_rejected` / `channels_revoked`). `STREAM_CHANNELS` lists every Solana channel and `token:prices` joins the `StreamChannel` type. See the stream section's "Recovery" notes.
 
-> **New in 2.27.0 — deployer reputation as-of a date, and creator-fee rewards.** `client.deployerHunter.deployerAsOf(wallet, { date? })` (typed `DeployerAsOfResponse`) binds `GET /deployer-hunter/{wallet}/as-of`: the deployer's reputation exactly as it stood on `date` (default today, UTC) — the latest write-on-change snapshot at or before it, so a backtest sees only what was knowable then. `snapshot.snapshot_date` can predate `requested_date` (snapshots are write-on-change); `snapshot.carried: true` marks that. No snapshot at or before the date → `as_of: false, snapshot: null` — nothing is ever synthesized. `date` must be ≥ 2026-04-07 and not in the future. `client.deployerHunter.deployerRewards(wallet)` (typed `DeployerRewardsResponse`) binds `GET /deployer-hunter/{wallet}/rewards`: pump.fun creator-fee rewards, answered two ways that are never merged — `collected` (what actually reached the wallet: direct vault claims, kept 90 days; social-handle claims; shareholder payouts on **any** token) and `attributed` (every payout on the tokens it **deployed**, split `to_self`/`to_others` + `redirected_pct` — a deployer redirecting most of its fees elsewhere is visible in the gap between the two). Every money field is `{ sol, usdc, usd }`; `usd` is `null` (never a silent 0) when a SOL amount exists and no SOL price was available. `top_tokens`/`top_recipients` (≤10, USD-sorted) show where attributed fees went, recipients flagged `is_self`/`is_social_pda`. Works for non-deployers too (`is_deployer: false`, `attributed` empty). **PRO+** (BASIC receives HTTP 403) on the keyed `msk_` API. New types: `DeployerAsOfParams`, `DeployerAsOfResponse`, `DeployerAsOfSnapshot`, `DeployerRewardsResponse`, `DeployerRewardsMoney`, `DeployerRewardsRail`, `DeployerRewardsTopToken`, `DeployerRewardsTopRecipient`, `DeployerRewardsSocial`.
+> **New in 2.27.0 — deployer reputation as-of a date, and creator-fee rewards.** `client.deployer.deployerAsOf(wallet, { date? })` (typed `DeployerAsOfResponse`) binds `GET /deployer-hunter/{wallet}/as-of`: the deployer's reputation exactly as it stood on `date` (default today, UTC) — the latest write-on-change snapshot at or before it, so a backtest sees only what was knowable then. `snapshot.snapshot_date` can predate `requested_date` (snapshots are write-on-change); `snapshot.carried: true` marks that. No snapshot at or before the date → `as_of: false, snapshot: null` — nothing is ever synthesized. `date` must be ≥ 2026-04-07 and not in the future. `client.deployer.deployerRewards(wallet)` (typed `DeployerRewardsResponse`) binds `GET /deployer-hunter/{wallet}/rewards`: pump.fun creator-fee rewards, answered two ways that are never merged — `collected` (what actually reached the wallet: direct vault claims, kept 90 days; social-handle claims; shareholder payouts on **any** token) and `attributed` (every payout on the tokens it **deployed**, split `to_self`/`to_others` + `redirected_pct` — a deployer redirecting most of its fees elsewhere is visible in the gap between the two). Every money field is `{ sol, usdc, usd }`; `usd` is `null` (never a silent 0) when a SOL amount exists and no SOL price was available. `top_tokens`/`top_recipients` (≤10, USD-sorted) show where attributed fees went, recipients flagged `is_self`/`is_social_pda`. Works for non-deployers too (`is_deployer: false`, `attributed` empty). **PRO+** (BASIC receives HTTP 403) on the keyed `msk_` API. New types: `DeployerAsOfParams`, `DeployerAsOfResponse`, `DeployerAsOfSnapshot`, `DeployerRewardsResponse`, `DeployerRewardsMoney`, `DeployerRewardsRail`, `DeployerRewardsTopToken`, `DeployerRewardsTopRecipient`, `DeployerRewardsSocial`.
 
 > **New in 2.26.0 — token surges & revivals: momentum fires with the honest half attached — one endpoint + one live channel.** `client.token.surges(params?)` (typed `TokenSurgesResponse`) binds `GET /tokens/surges`: **`surge`** = a token < 30 min old whose MC runs hard vs its *launch* MC (tier `early` ≤ 10 min / ≥ $12k / ≥ 3×, `strong` ≤ 30 min / ≥ $30k / ≥ 6× and still climbing, `breakout` ≤ 2 min / ≥ $45k / ≥ 8× — each fires once per mint, and only when SUSTAINED across ≥ 10 s, never on a one-tick mark); **`revival`** = a token with no trade candle for ≥ 24 h that started trading again, confirmed by real buys + buy volume on the tape, never by the price move alone. Hard gates on both: liquidity ≥ $1.5k and ≥ 2 % of MC, and the MC gained must be *paid for* (buy volume ≥ 3 % of the move — a spoof-pool mark moves MC on ~$0). Every row carries `tape` (buys / sells / volume, `unique_buyers` only where wallet data exists — `wallet_data_available: false` otherwise, never inferred), `kol`, `early_buyers` (bundled / sold / sniper wallets), `deployer` reputation and **`risk_flags[]`** (`bundled_launch`, `few_buyers`, `wash_pattern`, `thin_liquidity`, `cold_deployer`, `sniper_heavy`, `early_buyers_exiting`, `sell_pressure`, `no_tape_trades`, `no_prior_price`, `mint_authority_active`, `transfer_fee`); rows ≥ 65 min old carry the +1 h `outcome` (`mc_1h_multiple`, `peak_1h_multiple`, `priced_after_1h`) and `stats: true` returns per-(kind, tier) hit-rates — out-of-sample by construction. Filters `kind`, `tier`, `mint`, `launchpad`, `deployer_tier`, `min_mc_usd` / `max_mc_usd`, `min_buys`, `exclude_flags`, `only_clean`; cursors `since` / `before`. Pushed live on the new **`token:surges`** WS channel (events `token:surge` / `token:revival`, typed `TokenSurgeStreamEvent`, server-side filters `TokenSurgesSubscribeFilters`: `kinds[]`, `tiers[]`, `launchpads[]`, `exclude_flags[]`, `min_mc_usd` / `max_mc_usd`, `deployer_tier[]`). Nearly every scalar is `| null` — null means unknown, never zero. **PRO+** (BASIC receives HTTP 403) on the keyed `msk_` API.
 
@@ -48,7 +48,7 @@ Official TypeScript/JavaScript SDK for the **[MadeOnSol](https://madeonsol.com) 
 
 > **New in 2.24.0 — live holder census: exact holder count, labelled holders, and pools that are named, not just excluded.** `client.alpha.holders(mint)` (typed `TokenHoldersResponse`) binds `GET /tokens/{mint}/holders` (PRO+): every token account of the mint read from the ledger at `confirmed` and merged per owner, so `concentration.holder_count` is EXACT (distinct non-zero owners minus pools / bonding curves / burns) — never a trade-derived estimate; it is `null` only when the provider refuses the census for a mega-cap, in which case you get the top-20 view and `source.census_fallback_reason` says so. Each disclosed owner carries our labels (`deployer` / `kol` / `early_buyer` / `bundle` / `bot` / `dump_cluster` — empty means unknown to us, not clean), and `excluded[]` NAMES what was taken out of the circulating denominator: `reason` = `pool` (with `dex` + `pool_address`), `bonding_curve` (pump.fun / LaunchLab), `burn`, or `program_account` only when we genuinely cannot attribute the PDA; `pool_pct` / `burned_pct` / `program_pct` split the exclusion. Amounts are raw u64 **strings**. Disclosure: PRO ranks 1–10, ULTRA 1–50, BUSINESS 1–100 — the maths is tier-independent. Big tokens take 5–30 s upstream: you get `503 holder_scan_in_progress` with `retry_after_seconds: 20` while the scan finishes into the cache, and the retry is instant.
 
-> **New in 2.23.0 — two prices on the trade tape, and the right one is now the default.** The trade tape now tells you what a trade actually cost. `price_sol`/`price_usd` on each trade are THIS trade's executed price — `sol_amount / token_amount`, reconciling exactly with the amounts on the same row and with the PnL endpoints. Because `sol_amount` is the wallet's net SOL movement, that is the trader's all-in effective rate: swap fee and any account rent included, not the pool mid. The market-cap tracker's canonical pool price moved to the new **`market_price_sol`/`market_price_usd`** fields — sampled once per token per pool update, so every trade in the same slot shares it. Until now `price_sol` carried that canonical value and disagreed with the row's own amounts by a **7.9% median** (p90 ~74%): a stale market price reads low in a pump and high in a dump, so anything you averaged out of the tape inherited the bias instead of cancelling it. Use `price_sol` for cost basis, fills and PnL; `market_price_sol` for a per-token series independent of trade size and direction. Both `client.alpha.tokenTrades(mint)` and `client.wallet.trades(address)` carry all four fields on `TokenTrade` / `WalletTrade` — the wallet tape returned amounts and no price at all before.
+> **New in 2.23.0 — two prices on the trade tape, and the right one is now the default.** The trade tape now tells you what a trade actually cost. `price_sol`/`price_usd` on each trade are THIS trade's executed price — `sol_amount / token_amount`, reconciling exactly with the amounts on the same row and with the PnL endpoints. Because `sol_amount` is the wallet's net SOL movement, that is the trader's all-in effective rate: swap fee and any account rent included, not the pool mid. The market-cap tracker's canonical pool price moved to the new **`market_price_sol`/`market_price_usd`** fields — sampled once per token per pool update, so every trade in the same slot shares it. Until now `price_sol` carried that canonical value and disagreed with the row's own amounts by a **7.9% median** (p90 ~74%): a stale market price reads low in a pump and high in a dump, so anything you averaged out of the tape inherited the bias instead of cancelling it. Use `price_sol` for cost basis, fills and PnL; `market_price_sol` for a per-token series independent of trade size and direction. Both `client.token.trades(mint)` and `client.wallet.trades(address)` carry all four fields on `TokenTrade` / `WalletTrade` — the wallet tape returned amounts and no price at all before.
 
 > **New in 2.22.0** — **Clean stream shutdown.** `client.stream.connect().close()` now fully tears down the underlying WebSocket so short-lived scripts exit promptly instead of hanging on a lingering socket. In Node the client now prefers the `ws` package (which exposes `terminate()`) and hard-terminates on close; the browser still uses the native WebSocket. No API changes — purely a lifecycle fix. (If you don't already depend on `ws` and want the fast exit on Node ≥22, `npm i ws`.)
 >
@@ -151,7 +151,7 @@ console.log(trades[0].kol_name, "bought", trades[0].token_symbol);
 
 // Early sniper — execution initially unknown (ULTRA/BUSINESS/ENTERPRISE)
 const { deploys } = await client.sniper.recent({ limit: 20, min_bond_rate: 0.5 });
-console.log(deploys[0].token_name, "deployed by", deploys[0].deployer_tier, "tier deployer");
+console.log(deploys[0].name, "deployed by", deploys[0].deployer_tier, "tier deployer");
 
 // Multi-KOL coordination signal
 const { coordination } = await client.kol.coordination({ min_kols: 3, min_score: 70 });
@@ -309,7 +309,7 @@ WebSocket delivery: subscribe to channel `kol:coordination` on `wss://madeonsol.
 
 #### `client.priceAlerts.*` *(new in 2.8)*
 
-**Sub-second token MC dip/recovery alerts.** Set a drop threshold on any token — when MC drops below baseline, a `price_alert:dip` event fires. Optionally track recovery. **PRO: 5 alerts, ULTRA: 25 alerts.**
+**Sub-second token MC dip/recovery alerts.** Set a drop threshold on any token — when MC drops below baseline, a `price_alert:dip` event fires. Optionally track recovery. **PRO: 5 alerts, ULTRA: 50, BUSINESS: 150 (per chain).**
 
 ```ts
 // Create: alert when token drops 20%, then notify when it recovers 15% from the dip low
@@ -488,7 +488,7 @@ Returns: `KolPnlResponse`
 Tokens ranked by KOL buy volume across multiple time windows.
 
 ```ts
-const { tokens } = await client.kol.trendingTokens({
+const { trending } = await client.kol.trendingTokens({
   period: "1h",    // "5m" | "15m" | "30m" | "1h" | "4h" | "8h" | "12h", default "1h"
   min_kols: 2,     // minimum distinct KOL buyers
   limit: 20,       // 1–50, default 20
@@ -496,7 +496,7 @@ const { tokens } = await client.kol.trendingTokens({
 // Available on all tiers; ULTRA unlocks full KOL wallet addresses per token
 ```
 
-Returns: `KolTrendingTokensResponse`
+Returns: `KolTrendingResponse`
 
 ---
 
@@ -507,7 +507,7 @@ Returns: `KolTrendingTokensResponse`
 Leaderboard of 1M+ scored early-buyer wallets ranked by win rate, PnL, or ROI.
 
 ```ts
-const { wallets } = await client.alpha.leaderboard({
+const { leaderboard } = await client.alpha.leaderboard({
   period: "30d",   // "7d" | "30d" | "90d", default "30d"
   sort: "win_rate", // "win_rate" | "pnl" | "roi"
   min_tokens: 5,
@@ -680,20 +680,20 @@ Returns: `TokenHoldersResponse` (`TokenHolder`, `TokenHoldersExcluded`, `TokenHo
 List your tracked wallets and remaining capacity.
 
 ```ts
-const { wallets, capacity } = await client.walletTracker.watchlist();
-// capacity: { used, limit } — Free: 10, Pro: 50, Ultra: 100
+const { wallets, count, limit, remaining } = await client.walletTracker.watchlist();
+// limit — Pro: 50, Ultra: 250, Business: 1,000 (no wallet tracker on Free)
 ```
 
 Returns: `WatchlistResponse`
 
 ---
 
-#### `client.walletTracker.addToWatchlist(wallet, params?)`
+#### `client.walletTracker.addToWatchlist(params)`
 
 Add a wallet to your watchlist. Tracking begins immediately.
 
 ```ts
-await client.walletTracker.addToWatchlist("7xKX...", { label: "whale" });
+await client.walletTracker.addToWatchlist({ wallet_address: "7xKX...", label: "whale" });
 ```
 
 ---
@@ -708,12 +708,12 @@ await client.walletTracker.removeFromWatchlist("7xKX...");
 
 ---
 
-#### `client.walletTracker.updateLabel(wallet, label)`
+#### `client.walletTracker.updateLabel(wallet, params)`
 
 Update the label for a tracked wallet.
 
 ```ts
-await client.walletTracker.updateLabel("7xKX...", "smart money");
+await client.walletTracker.updateLabel("7xKX...", { label: "smart money" });
 ```
 
 ---
@@ -728,7 +728,7 @@ const { events } = await client.walletTracker.trades({
   action: "buy",        // "buy" | "sell"
   event_type: "swap",   // "swap" | "transfer"
   limit: 50,
-  before: "2026-04-01T00:00:00Z", // ISO 8601 cursor
+  before: 1775001600,   // block_time cursor (next_cursor from the previous page)
 });
 ```
 
@@ -923,7 +923,7 @@ Global statistics across all tracked deployer wallets.
 
 ```ts
 const stats = await client.deployer.stats();
-console.log(stats.overall_bonding_rate); // e.g. 0.043
+console.log(stats.bond_rate); // e.g. 0.043
 ```
 
 Returns: `DeployerStats`
@@ -953,7 +953,7 @@ Full profile for a single deployer wallet.
 
 ```ts
 const deployer = await client.deployer.profile("3xAB...");
-console.log(deployer.tier, deployer.bonding_rate);
+console.log(deployer.deployer?.tier, deployer.deployer?.bonding_rate);
 ```
 
 Returns: `DeployerProfile`
@@ -1027,7 +1027,7 @@ Returns: `BestTokensResponse`
 Most recently bonded tokens from tracked deployers.
 
 ```ts
-const { bonds } = await client.deployer.recentBonds({ limit: 20 });
+const { tokens } = await client.deployer.recentBonds({ limit: 20 });
 ```
 
 Returns: `RecentBondsResponse`
@@ -1637,9 +1637,9 @@ const webhook = await client.webhooks.create({
 
 // List, update, delete
 const { webhooks } = await client.webhooks.list();
-await client.webhooks.update(webhook.id, { status: "paused" });
-await client.webhooks.delete(webhook.id);
-await client.webhooks.test(webhook.id);
+await client.webhooks.update(webhook.webhook.id, { is_active: false });
+await client.webhooks.delete(webhook.webhook.id);
+await client.webhooks.test(webhook.webhook.id);
 ```
 
 ---
@@ -1716,7 +1716,7 @@ import type {
 
   // KOL PnL & Trending
   KolPnlResponse,
-  KolTrendingTokensResponse,
+  KolTrendingResponse,
   TrendingToken,
 
   // Alpha Wallet Intelligence
@@ -1773,7 +1773,7 @@ import type {
 
 ## Related
 
-- [MadeOnSol website](https://madeonsol.com) — Browse 950+ Solana tools
+- [MadeOnSol website](https://madeonsol.com) — Browse 1,250+ Solana & Robinhood Chain tools
 - [API documentation](https://madeonsol.com/api-docs) — Interactive endpoint reference
 - [Pricing & API keys](https://madeonsol.com/pricing) — Free tier: 200 requests/day, no signup payment
 - [MadeOnSol on GitHub](https://github.com/madeonsol/madeonsol) — Main project repository

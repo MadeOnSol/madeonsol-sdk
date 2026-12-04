@@ -4,14 +4,14 @@
 
 ## What is MadeOnSol?
 
-MadeOnSol (https://madeonsol.com) is the largest Solana ecosystem tool directory with 950+ indexed tools and dApps. The API provides programmatic access to:
+MadeOnSol (https://madeonsol.com) is the largest Solana ecosystem tool directory with 1,250+ indexed tools and dApps. The API provides programmatic access to:
 
-- **KOL Tracker**: Real-time trade feed for 946 tracked Solana KOL (Key Opinion Leader) wallets, PnL leaderboards, coordination detection, and per-wallet profiles.
+- **KOL Tracker**: Real-time trade feed for 1,100+ active tracked Solana KOL (Key Opinion Leader) wallets, PnL leaderboards, coordination detection, and per-wallet profiles.
 - **Deployer Hunter**: Pump.fun deployer wallet scoring, tier-based leaderboards, deploy alerts, and bonding curve intelligence.
-- **DEX Trade Stream**: Real-time WebSocket stream of ALL Solana DEX trades across 9 programs (Ultra only). Filter by token, wallet, program, trade size, or direction.
-- **Wallet Tracker**: Track up to 100 Solana wallets for real-time swap and transfer events. Webhooks + WebSocket (ULTRA) delivery.
+- **DEX Trade Stream**: Real-time WebSocket stream of ALL Solana DEX trades across 14 programs (Ultra and above). Filter by token, wallet, program, trade size, or direction.
+- **Wallet Tracker**: Track Solana wallets (Pro 50, Ultra 250, Business 1,000) for real-time swap and transfer events. Webhooks + WebSocket (ULTRA) delivery.
 - **Webhooks**: Push notifications for KOL trades, deployer alerts, coordination signals, and wallet tracker events (Pro/Ultra).
-- **Tool Directory**: Search and browse 950+ Solana tools and dApps.
+- **Tool Directory**: Search and browse 1,250+ Solana & Robinhood Chain tools and dApps.
 
 ## Installation
 
@@ -83,15 +83,15 @@ const client = new MadeOnSol({ apiKey: "msk_your_api_key_here" });
 - `client.getSignalPerformance(name)` - Signal performance stats for a named signal (e.g. `'dump_cluster_count'`, `'runner_rate'`): hit rate by bucket, lift over base, sample size, confidence window. Use to weight signals programmatically.
 
 ### Tool Directory (client.tools)
-- `client.tools.search(params?)` - Search 950+ Solana tools (full-text + category filter)
+- `client.tools.search(params?)` - Search 1,250+ tools (full-text + category filter)
 
 ### WebSocket Streaming (client.stream) — Pro/Ultra
-- `client.stream.getToken()` - Get 24h WebSocket token. Returns ws_url (KOL/deployer events) and dex_ws_url (all-DEX trades, Ultra only). Channels include token:locks (event token:lock — every NEW lock/vesting contract, v2.25) and token:fee_claims (event token:fee_claim — every pump.fun fee event, v2.25), and token:surges (events token:surge / token:revival — momentum fires with tape/kol/early_buyers/deployer/risk_flags, v2.26; filters kinds[], tiers[], launchpads[], exclude_flags[], min_mc_usd, max_mc_usd, deployer_tier[]), all PRO+.
+- `client.stream.getToken()` - Get your WebSocket token (never expires; `rotate` replaces it). Returns ws_url (KOL/deployer events) and dex_ws_url (all-DEX trades, Ultra only). Channels include token:locks (event token:lock — every NEW lock/vesting contract, v2.25) and token:fee_claims (event token:fee_claim — every pump.fun fee event, v2.25), and token:surges (events token:surge / token:revival — momentum fires with tape/kol/early_buyers/deployer/risk_flags, v2.26; filters kinds[], tiers[], launchpads[], exclude_flags[], min_mc_usd, max_mc_usd, deployer_tier[]), all PRO+.
 - `client.stream.sessions()` - **v2.17 / PRO+** List your live WebSocket sessions across ws-streaming + dex-stream. Each: id, service, tier, channels[], connected_at, remote_ip, messages_sent. Returns `{ sessions, count }`.
 - `client.stream.deleteSession(id)` - **v2.17 / PRO+** Force-close (evict) a live session by id to free a connection slot held by a ghost socket. Returns `{ evicted: true, id }`; 404 if no live session with that id, 400 if id is not a positive integer.
 
 ### Wallet Tracker (client.walletTracker)
-- `client.walletTracker.watchlist()` - List tracked wallets with labels and remaining capacity (BASIC: 10, PRO: 50, ULTRA: 100)
+- `client.walletTracker.watchlist()` - List tracked wallets with labels and remaining capacity (PRO: 50, ULTRA: 250, BUSINESS: 1,000; no wallet tracker on Free)
 - `client.walletTracker.addToWatchlist(params)` - Add a wallet (wallet_address, label?). Returns 409 if already tracked or limit reached.
 - `client.walletTracker.removeFromWatchlist(address)` - Remove a wallet
 - `client.walletTracker.updateLabel(address, params)` - Update a wallet's label (label: string | null)
@@ -104,6 +104,16 @@ const client = new MadeOnSol({ apiKey: "msk_your_api_key_here" });
 - `client.webhooks.update(id, params)` - Update webhook
 - `client.webhooks.delete(id)` - Delete webhook
 - `client.webhooks.test(id)` - Send test payload
+
+### Additional methods (see README for parameters and tiers)
+- KOL: `client.kol.wallets(params?)`, `client.kol.tokenEntryOrder(mint, params?)`, `client.kol.tokenTrades(mint, params?)`, `client.kol.compare(params)`, `client.kol.alerts(params?)`, `client.kol.firstTouches(params?)`, `client.kol.scoutLeaderboard(params?)`, `client.kol.coordinationHistory(params?)`
+- Alpha / token research: `client.alpha.leaderboard(params?)`, `client.alpha.wallet(wallet)`, `client.alpha.linked(wallet)`, `client.alpha.capTable(mint, params?)`, `client.alpha.buyerQuality(mint, params?)`, `client.alpha.bundles(mint, params?)`, `client.alpha.bundleShare(mint, params?)`, `client.alpha.tokenPools(mint)`, `client.alpha.candles(mint, params?)`, `client.alpha.tokenFlow(mint, params?)`, `client.alpha.tokenDepth(mint, params?)`
+- Token: `client.token.search(params)`, `client.token.almostBonded(params?)`, `client.token.kolConsensus(mint)`, `client.token.peakHistory(mint)`, `client.token.topTraders(mint, params?)`
+- Deployer: `client.deployer.trajectory(wallet, params?)`, `client.deployer.deployerHistory(wallet, opts?)`, `client.deployer.deployerAsOf(wallet, opts?)`, `client.deployer.deployerRewards(wallet)`, `client.deployer.deployerActivity(wallet, opts?)`
+- Wallet: `client.wallet.flags(address, params?)`, `client.wallet.funding(address, params?)`, `client.wallet.batchTrades(params)`, `client.wallet.scoreList(wallets)`
+- Early sniper observations (ULTRA/BUSINESS/ENTERPRISE only; keyless sniper retired): `client.sniper.recent(params?)`, `client.sniper.byDeployer(wallet, params?)`, `client.sniper.watchlist()`, `client.sniper.addToWatchlist(params)`, `client.sniper.removeFromWatchlist(wallet)`
+- Rules and alerts: `client.coordinationAlerts.{list,create,get,update,delete}`, `client.firstTouchSubscriptions.{list,create,get,update,delete}`, `client.priceAlerts.{list,create,get,update,delete,events}`, `client.copytrade.{subscriptions,create,get,update,delete,signals}`
+- Streaming / webhooks / misc: `client.stream.connect(opts?)` (managed WebSocket client with resume), `client.webhooks.get(id)`, `client.listSignals()`, `client.manifests(params?)`
 
 ## Error Handling
 

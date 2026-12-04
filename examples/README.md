@@ -14,11 +14,11 @@ npx tsx examples/kol-feed.ts
 |---|---|---|
 | [`kol-feed.ts`](./kol-feed.ts) | Print the latest 10 KOL buys with token + SOL amount + MC at trade | Free |
 | [`deployer-sniper.ts`](./deployer-sniper.ts) | Poll elite-tier Pump.fun launches every 30s and log new alerts | Free |
-| [`coordination-detector.ts`](./coordination-detector.ts) | Find tokens being co-bought by 3+ KOLs in the last hour | Free |
+| [`coordination-detector.ts`](./coordination-detector.ts) | Find tokens being co-bought by 3+ KOLs in the last hour | PRO |
 | [`first-touch-scout.ts`](./first-touch-scout.ts) | Surface "first KOL buy on a fresh token" events from S-tier scouts | Free |
 | [`dex-firehose-whale.ts`](./dex-firehose-whale.ts) | WebSocket: log every DEX trade ≥ 10 SOL across all programs | ULTRA |
 
-All examples are self-contained — no extra deps beyond `madeonsol` and the standard runtime.
+All examples are self-contained — no extra deps beyond `madeonsol` and the standard runtime, except `dex-firehose-whale.ts`, which also needs `ws` (`npm install ws`).
 
 ## Run any of them
 

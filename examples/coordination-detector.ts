@@ -19,7 +19,7 @@ if (!apiKey) {
 
 const client = new MadeOnSol({ apiKey });
 
-const { tokens } = await client.kol.coordination({
+const { coordination: tokens } = await client.kol.coordination({
   period: "1h",
   min_kols: 3,
   min_score: 60, // 0–100 composite — 60 filters most noise
