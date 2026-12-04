@@ -4,14 +4,14 @@
 
 ## What is MadeOnSol?
 
-MadeOnSol (https://madeonsol.com) is the largest Solana ecosystem tool directory with 1,250+ indexed tools and dApps. The API provides programmatic access to:
+MadeOnSol (https://madeonsol.com) is the largest Solana ecosystem tool directory with 1,200+ indexed tools and dApps. The API provides programmatic access to:
 
 - **KOL Tracker**: Real-time trade feed for 1,100+ active tracked Solana KOL (Key Opinion Leader) wallets, PnL leaderboards, coordination detection, and per-wallet profiles.
 - **Deployer Hunter**: Pump.fun deployer wallet scoring, tier-based leaderboards, deploy alerts, and bonding curve intelligence.
 - **DEX Trade Stream**: Real-time WebSocket stream of ALL Solana DEX trades across 14 programs (Ultra and above). Filter by token, wallet, program, trade size, or direction.
 - **Wallet Tracker**: Track Solana wallets (Pro 50, Ultra 250, Business 1,000) for real-time swap and transfer events. Webhooks + WebSocket (ULTRA) delivery.
 - **Webhooks**: Push notifications for KOL trades, deployer alerts, coordination signals, and wallet tracker events (Pro/Ultra).
-- **Tool Directory**: Search and browse 1,250+ Solana & Robinhood Chain tools and dApps.
+- **Tool Directory**: Search and browse 1,200+ Solana & Robinhood Chain tools and dApps.
 
 ## Installation
 
@@ -83,7 +83,7 @@ const client = new MadeOnSol({ apiKey: "msk_your_api_key_here" });
 - `client.getSignalPerformance(name)` - Signal performance stats for a named signal (e.g. `'dump_cluster_count'`, `'runner_rate'`): hit rate by bucket, lift over base, sample size, confidence window. Use to weight signals programmatically.
 
 ### Tool Directory (client.tools)
-- `client.tools.search(params?)` - Search 1,250+ tools (full-text + category filter)
+- `client.tools.search(params?)` - Search 1,200+ tools (full-text + category filter)
 
 ### WebSocket Streaming (client.stream) — Pro/Ultra
 - `client.stream.getToken()` - Get your WebSocket token (never expires; `rotate` replaces it). Returns ws_url (KOL/deployer events) and dex_ws_url (all-DEX trades, Ultra only). Channels include token:locks (event token:lock — every NEW lock/vesting contract, v2.25) and token:fee_claims (event token:fee_claim — every pump.fun fee event, v2.25), and token:surges (events token:surge / token:revival — momentum fires with tape/kol/early_buyers/deployer/risk_flags, v2.26; filters kinds[], tiers[], launchpads[], exclude_flags[], min_mc_usd, max_mc_usd, deployer_tier[]), all PRO+.
