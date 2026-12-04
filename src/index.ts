@@ -7194,7 +7194,7 @@ class WalletTrackerClient {
   /**
    * Add a wallet to your watchlist.
    * Returns HTTP 409 if already tracked or tier limit is reached.
-   * Limits: BASIC=10, PRO=50, ULTRA=100.
+   * Limits per chain: PRO 50, ULTRA 250, BUSINESS 1,000 (the Free tier has no wallet tracker).
    * @param params wallet_address (required), label (optional).
    */
   addToWatchlist(params: WatchlistAddParams): Promise<WatchlistAddResponse> {
@@ -7703,7 +7703,7 @@ class PriceAlertsClient {
   /**
    * Create a price alert. Captures baseline MC from current token_prices.
    * Returns the alert plus a one-time `webhook_secret`.
-   * Tier quotas: PRO 5 alerts, ULTRA 25 alerts.
+   * Tier quotas: PRO 5, ULTRA 50, BUSINESS 150 active alerts per chain.
    */
   create(params: PriceAlertCreateParams): Promise<PriceAlertCreateResponse> {
     return this._post(buildUrl(this._baseUrl, "/price-alerts"), params);
