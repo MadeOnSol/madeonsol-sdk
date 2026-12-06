@@ -2,8 +2,8 @@
   "schema": 1,
   "source": "MadeOnSol/madeonsol src/lib/openapi-spec.ts (scripts/generate-sdk-contract.mjs)",
   "api_version": "1.20.0",
-  "contract_hash": "1bba8efe27bc5f3c4f506d327c9b59015d760d7b2d9017d2de9c59981ef01249",
-  "operation_count": 206,
+  "contract_hash": "3cca59f14acf6cf21e02a68d5b9f90612fb3543e9d65106a6387648f0eaf5fd6",
+  "operation_count": 210,
   "operations": [
     {
       "id": "GET /alpha/leaderboard",
@@ -57,6 +57,8 @@
             "total_sells",
             "total_sol_bought",
             "total_sol_sold",
+            "unknown_cost_basis_sol",
+            "unknown_realizations",
             "wallet",
             "win_rate",
             "wins"
@@ -89,6 +91,7 @@
             "buy_count",
             "first_buy_at",
             "first_buy_sol",
+            "first_buy_sol_status",
             "rank",
             "realized_pnl_sol",
             "result",
@@ -623,6 +626,7 @@
         "top": [
           "capital_intelligence",
           "coverage",
+          "data_contract",
           "deployer",
           "funding",
           "funding_features",
@@ -1083,13 +1087,20 @@
           ],
           "profiles": [
             "auto_strategy_tag",
+            "auto_strategy_tag_source",
             "avg_roi_30d",
             "avg_roi_7d",
             "closed_positions_30d",
             "closed_positions_7d",
+            "closed_positions_all_30d",
+            "closed_positions_all_7d",
+            "closed_positions_known_30d",
+            "closed_positions_known_7d",
+            "completeness",
             "consistency_7d",
             "early_entry_pct_30d",
             "found",
+            "incomplete_reasons",
             "is_cold",
             "is_heating_up",
             "median_hold_minutes_30d",
@@ -1101,13 +1112,28 @@
             "percentile_winrate_7d",
             "pnl_30d",
             "pnl_7d",
+            "pnl_unknown_realizations_7d",
             "profit_factor_30d",
             "profit_factor_7d",
             "strategy_tag",
+            "strategy_tag_source",
             "twitter_url",
+            "unknown_by_reason_30d",
+            "unknown_proceeds_sells",
+            "unknown_realizations",
+            "unknown_realizations_30d",
+            "unknown_realizations_7d",
             "wallet",
             "winrate_30d",
-            "winrate_7d"
+            "winrate_7d",
+            "winrate_computed_at",
+            "winrate_definition",
+            "winrate_method",
+            "winrate_min_known",
+            "winrate_rule_version",
+            "winrate_status",
+            "winrate_status_30d",
+            "winrate_status_7d"
           ]
         }
       }
@@ -1380,6 +1406,7 @@
           "as_of",
           "count",
           "data_age_seconds",
+          "data_contract",
           "delay",
           "delay_note",
           "delay_seconds",
@@ -1648,17 +1675,30 @@
         ],
         "items": {
           "leaderboard": [
+            "auto_strategy_tag_source",
             "avg_entry_mc_usd",
             "buy_count",
+            "closed_positions_known",
+            "completeness",
             "entry_mc_samples",
+            "incomplete_reasons",
             "median_hold_minutes_30d",
             "name",
             "percentile_early_entry_30d",
             "pnl",
             "sell_count",
+            "strategy_tag_source",
+            "unknown_proceeds_sells",
+            "unknown_realizations",
+            "unknown_realizations_winrate",
             "volume",
             "wallet",
-            "win_rate"
+            "win_rate",
+            "win_rate_computed_at",
+            "win_rate_method",
+            "win_rate_rule_version",
+            "win_rate_status",
+            "win_rate_window"
           ]
         }
       }
@@ -1775,6 +1815,7 @@
             "kols_total",
             "last_kol_buy_at",
             "net_flow",
+            "sell_sol_complete",
             "strategies",
             "time_to_consensus_sec",
             "token_image_url",
@@ -1783,7 +1824,8 @@
             "token_symbol",
             "total_buy_sol",
             "total_sell_sol",
-            "unique_strategies"
+            "unique_strategies",
+            "unknown_proceeds_sells"
           ]
         }
       }
@@ -2061,7 +2103,8 @@
             "token_name",
             "token_symbol",
             "total_bought",
-            "total_sold"
+            "total_sold",
+            "unknown_proceeds_sells"
           ],
           "recent_losers": [
             "buy_count",
@@ -2119,11 +2162,15 @@
       "response": {
         "top": [
           "closed_positions",
+          "completeness",
+          "incomplete_reasons",
           "kol",
           "open_positions",
           "period",
           "pnl_curve",
-          "summary"
+          "summary",
+          "unknown_proceeds_sells",
+          "unknown_realizations"
         ],
         "items": {
           "closed_positions": [
@@ -2134,6 +2181,7 @@
             "hold_minutes",
             "last_trade",
             "pnl_sol",
+            "realization_status",
             "result",
             "roi_pct",
             "sell_count",
@@ -2142,6 +2190,7 @@
             "token_mint",
             "token_name",
             "token_symbol",
+            "unknown_proceeds_sells",
             "unrealized_pnl_sol"
           ],
           "open_positions": [
@@ -2159,7 +2208,8 @@
             "cumulative_pnl",
             "date",
             "day_pnl",
-            "trades"
+            "trades",
+            "unknown_sells"
           ]
         }
       }
@@ -2745,6 +2795,7 @@
             "created_at",
             "current_mc_usd",
             "deployer_address",
+            "deployer_reputation",
             "event_at",
             "id",
             "is_active",
@@ -2761,6 +2812,7 @@
             "title",
             "token_address",
             "token_name",
+            "token_outcome",
             "token_symbol"
           ]
         }
@@ -2819,21 +2871,46 @@
           "has_more",
           "limit",
           "offset",
+          "rule_version",
+          "sort",
+          "sort_note",
+          "sort_requested",
           "total"
         ],
         "items": {
           "deployers": [
             "best_peak_mc_usd",
+            "cohort_7777_share",
+            "computed_at",
+            "confidence",
+            "coverage",
             "deployer_address",
             "first_deploy_at",
             "graduated",
             "graduation_rate",
+            "history_days",
+            "independent_traders_median",
+            "instant_bundled_share",
             "last_deploy_at",
             "launchpads",
+            "lifetime_rate",
+            "manipulation_confidence",
+            "manipulation_status",
+            "organic_runners",
+            "recent_organic",
+            "recent_rate",
+            "recent_resolved",
+            "recent_results",
+            "resolved_launches",
+            "rule_version",
             "runner_rate",
             "runners",
+            "survival_1h_rate",
+            "survival_sample",
             "tier",
-            "tokens_deployed"
+            "tier_reasons",
+            "tokens_deployed",
+            "unsafe_recent_share"
           ]
         }
       }
@@ -2902,7 +2979,9 @@
           "by_tier",
           "chain",
           "graduation_definition",
+          "organic_runner_definition",
           "reputable_deployers",
+          "rule_version",
           "runner_definition",
           "spam_token_share",
           "tier_rules",
@@ -2928,6 +3007,7 @@
       "body": [],
       "response": {
         "top": [
+          "activity",
           "address",
           "chain",
           "deployer",
@@ -2945,6 +3025,7 @@
             "launchpad",
             "market_cap_usd",
             "name",
+            "outcome",
             "peak_mc_at",
             "peak_mc_usd",
             "symbol"
@@ -3045,6 +3126,7 @@
             "launchpad",
             "market_cap_usd",
             "name",
+            "outcome",
             "peak_mc_at",
             "peak_mc_usd",
             "symbol"
@@ -3109,6 +3191,7 @@
           "chain",
           "deployer",
           "is_deployer",
+          "rule_version",
           "success_metric",
           "trajectory",
           "truncated"
@@ -3171,6 +3254,44 @@
             "trades_24h",
             "verified",
             "volume_eth_24h"
+          ]
+        }
+      }
+    },
+    {
+      "id": "GET /rhc/fifo-jobs/{job_key}",
+      "method": "GET",
+      "path": "/rhc/fifo-jobs/{job_key}",
+      "chain": "rhc",
+      "tier": "PRO",
+      "alias_of": null,
+      "params": {
+        "path": [
+          "job_key"
+        ],
+        "query": []
+      },
+      "body": [],
+      "response": {
+        "top": [
+          "chain",
+          "complete",
+          "completed_at",
+          "count",
+          "expires_at",
+          "fifo_as_of",
+          "fifo_method_version",
+          "fifo_note",
+          "job_key",
+          "requested_at",
+          "retry_after_seconds",
+          "status",
+          "traders"
+        ],
+        "items": {
+          "traders": [
+            "fifo",
+            "trader_eoa"
           ]
         }
       }
@@ -3874,6 +3995,7 @@
           "events": [
             "active_liquidity_delta",
             "active_share",
+            "active_share_reason",
             "amount0",
             "amount1",
             "block_number",
@@ -4151,7 +4273,9 @@
         "path": [
           "address"
         ],
-        "query": []
+        "query": [
+          "exact_integers"
+        ]
       },
       "body": [],
       "response": {
@@ -4162,6 +4286,7 @@
           "deployer_address",
           "deployer_other_tokens",
           "drawdown_from_peak_pct",
+          "exact_integers",
           "fdv_usd",
           "first_seen_at",
           "graduated_at",
@@ -4583,7 +4708,9 @@
         "path": [
           "address"
         ],
-        "query": []
+        "query": [
+          "exact_integers"
+        ]
       },
       "body": [],
       "response": {
@@ -4596,6 +4723,7 @@
           "deployer_identity_status",
           "deployer_other_tokens",
           "drawdown_from_peak_pct",
+          "exact_integers",
           "fdv_usd",
           "first_seen_at",
           "graduated_at",
@@ -4622,6 +4750,7 @@
           "price_usd",
           "primary_dex",
           "primary_pool",
+          "project",
           "symbol",
           "token_address",
           "token_age_minutes",
@@ -4689,13 +4818,18 @@
       "response": {
         "top": [
           "as_of",
+          "bundled_pct_basis",
           "bundled_pct_of_supply_now",
           "chain",
+          "clusters_complete",
+          "clusters_limit",
           "clusters_status",
           "held_now",
           "min_wallets",
           "note",
           "scope",
+          "strict_bundle",
+          "strict_bundle_pct_of_supply_now",
           "token_address",
           "wallets",
           "window"
@@ -4797,19 +4931,25 @@
         ],
         "query": [
           "from",
+          "interval",
           "limit",
+          "resolution",
           "tf",
+          "timeframe",
           "to"
         ]
       },
       "body": [],
       "response": {
         "top": [
+          "as_of",
           "candles",
           "chain",
           "count",
           "covered_from",
           "from",
+          "gap_fill",
+          "open_bucket_start",
           "timeframe",
           "to",
           "token_address",
@@ -4959,6 +5099,7 @@
           "chain",
           "concentration",
           "count",
+          "data_contract",
           "has_more",
           "history_coverage",
           "holder_growth",
@@ -5132,6 +5273,7 @@
           "events": [
             "active_liquidity_delta",
             "active_share",
+            "active_share_reason",
             "amount0",
             "amount1",
             "block_number",
@@ -5214,6 +5356,7 @@
       "response": {
         "top": [
           "assessment",
+          "buy_tax_bps",
           "capabilities",
           "chain",
           "checked_at",
@@ -5225,7 +5368,9 @@
           "owner",
           "proxy",
           "score",
+          "sell_tax_bps",
           "sellability",
+          "taxes",
           "token_address"
         ],
         "items": {}
@@ -5243,6 +5388,7 @@
           "address"
         ],
         "query": [
+          "async",
           "limit",
           "offset"
         ]
@@ -5250,16 +5396,23 @@
       "body": [],
       "response": {
         "top": [
+          "async_capacity_reason",
+          "async_status",
           "attribution",
           "chain",
           "cost_method",
           "count",
+          "data_contract",
+          "fifo_as_of",
+          "fifo_job",
           "fifo_note",
+          "fifo_source",
           "fifo_status",
           "has_more",
           "limit",
           "metric",
           "offset",
+          "ranking_metric",
           "token_address",
           "traders"
         ],
@@ -5267,14 +5420,17 @@
           "traders": [
             "avg_trade_mc",
             "buy_eth",
+            "cost_basis_evidence",
             "dump_cohorts",
             "early_buyer_rank",
             "fifo",
+            "holding_evidence",
             "is_known_kol",
             "kol_name",
             "last_trade_at",
             "likely_bot",
             "net_eth",
+            "pnl_coverage",
             "sell_eth",
             "trader_eoa",
             "trades",
@@ -5299,6 +5455,7 @@
         "query": [
           "action",
           "before",
+          "exact_integers",
           "limit"
         ]
       },
@@ -5307,6 +5464,8 @@
         "top": [
           "chain",
           "count",
+          "data_contract",
+          "exact_integers",
           "has_more",
           "next_before",
           "trades"
@@ -5353,6 +5512,7 @@
           "action",
           "before",
           "dex",
+          "exact_integers",
           "limit",
           "min_eth",
           "token"
@@ -5363,6 +5523,8 @@
         "top": [
           "chain",
           "count",
+          "data_contract",
+          "exact_integers",
           "has_more",
           "next_before",
           "trades"
@@ -5387,8 +5549,14 @@
             "pool",
             "price_native",
             "price_usd",
+            "quote",
+            "quote_amount_raw",
+            "quote_decimals",
             "router",
             "token_address",
+            "token_amount",
+            "token_amount_raw",
+            "token_decimals",
             "trader",
             "trader_eoa",
             "tx_hash",
@@ -5644,7 +5812,9 @@
         "path": [
           "address"
         ],
-        "query": []
+        "query": [
+          "scope"
+        ]
       },
       "body": [],
       "response": {
@@ -5653,10 +5823,20 @@
           "cache_hit",
           "chain",
           "closed_positions",
+          "completeness",
+          "covers_full_window",
+          "data_contract",
+          "from",
+          "incomplete_reasons",
           "notes",
           "open_positions",
           "pnl_curve",
+          "scope",
           "summary",
+          "to",
+          "trade_cap",
+          "trades_used",
+          "truncated_by",
           "window_days"
         ],
         "items": {
@@ -5820,6 +6000,74 @@
             "performance_endpoint"
           ]
         }
+      }
+    },
+    {
+      "id": "GET /signals/inbox",
+      "method": "GET",
+      "path": "/signals/inbox",
+      "chain": "solana",
+      "tier": "PRO",
+      "alias_of": null,
+      "params": {
+        "path": [],
+        "query": [
+          "cursor",
+          "limit",
+          "products",
+          "since"
+        ]
+      },
+      "body": [],
+      "response": {
+        "top": [
+          "acked_cursor",
+          "has_more",
+          "next_cursor",
+          "products",
+          "retained_from",
+          "retention_days",
+          "scope",
+          "signals",
+          "start_before_retention"
+        ],
+        "items": {
+          "signals": [
+            "data",
+            "delivery",
+            "delivery_id",
+            "fired_at",
+            "product",
+            "rule_id",
+            "signal_id",
+            "subscription_id"
+          ]
+        }
+      }
+    },
+    {
+      "id": "POST /signals/inbox/ack",
+      "method": "POST",
+      "path": "/signals/inbox/ack",
+      "chain": "solana",
+      "tier": "PRO",
+      "alias_of": null,
+      "params": {
+        "path": [],
+        "query": []
+      },
+      "body": [
+        "cursor",
+        "products"
+      ],
+      "response": {
+        "top": [
+          "acked_cursor",
+          "acked_now",
+          "advanced",
+          "scope"
+        ],
+        "items": {}
       }
     },
     {
@@ -6191,6 +6439,7 @@
             "age_seconds",
             "blacklist_category",
             "burn_detected",
+            "data_contract",
             "deployer",
             "deployer_identity",
             "fdv_usd",
@@ -6227,7 +6476,8 @@
             "volume_24h_usd",
             "volume_usd",
             "vwap_price_sol",
-            "vwap_price_usd"
+            "vwap_price_usd",
+            "vwap_status"
           ]
         }
       }
@@ -6286,7 +6536,9 @@
         "top": [
           "as_of",
           "buyer_quality",
+          "data_contract",
           "deployer_profile",
+          "flow_24h",
           "include_errors",
           "included",
           "token"
@@ -6513,6 +6765,7 @@
         "query": [
           "actor",
           "before",
+          "cursor",
           "limit",
           "min_sol",
           "mint",
@@ -6878,13 +7131,20 @@
       "response": {
         "top": [
           "as_of",
+          "balance_method",
+          "bundled_pct_basis",
           "bundled_pct_of_supply_now",
+          "clusters_complete",
+          "clusters_limit",
           "clusters_status",
           "held_now",
           "min_wallets",
           "mint",
           "note",
           "scope",
+          "strict_bundle",
+          "strict_bundle_pct_of_supply_now",
+          "wallet_set",
           "wallets",
           "window"
         ],
@@ -6986,24 +7246,31 @@
         ],
         "query": [
           "from",
+          "interval",
           "limit",
           "partial",
+          "resolution",
           "tf",
+          "timeframe",
           "to"
         ]
       },
       "body": [],
       "response": {
         "top": [
+          "as_of",
           "candles",
           "count",
           "covered_from",
           "from",
+          "gap_fill",
           "history_clamped",
           "history_floor",
           "history_outside_plan",
           "mint",
           "net_flow_included",
+          "open_bucket_start",
+          "quality_checked",
           "timeframe",
           "to",
           "truncated"
@@ -7022,6 +7289,7 @@
             "net_volume_usd",
             "open",
             "open_liquidity_usd",
+            "quality",
             "sell_count",
             "sell_volume_usd",
             "t",
@@ -7068,6 +7336,7 @@
             "exited_without_sell",
             "first_buy_at",
             "first_buy_sol",
+            "first_buy_sol_status",
             "first_sell_at",
             "historical_pnl_sol",
             "historical_tokens",
@@ -7238,22 +7507,27 @@
           "mint"
         ],
         "query": [
-          "include_wallet_flags"
+          "include_wallet_flags",
+          "source"
         ]
       },
       "body": [],
       "response": {
         "top": [
+          "age_seconds",
           "as_of",
           "concentration",
           "count",
+          "data_contract",
           "deployer",
           "disclosed",
           "excluded",
           "holders",
+          "index",
           "mint",
           "slot",
           "source",
+          "upgrade_hint",
           "wallet_flags_meta"
         ],
         "items": {
@@ -7282,6 +7556,37 @@
             "wallet_flags"
           ]
         }
+      }
+    },
+    {
+      "id": "GET /tokens/{mint}/insider-flow",
+      "method": "GET",
+      "path": "/tokens/{mint}/insider-flow",
+      "chain": "solana",
+      "tier": "PRO",
+      "alias_of": null,
+      "params": {
+        "path": [
+          "mint"
+        ],
+        "query": []
+      },
+      "body": [],
+      "response": {
+        "top": [
+          "as_of",
+          "cohorts",
+          "completeness",
+          "coverage",
+          "liquidity",
+          "mint",
+          "note",
+          "rule_version",
+          "sol_usd",
+          "time_basis",
+          "windows"
+        ],
+        "items": {}
       }
     },
     {
@@ -7485,6 +7790,7 @@
         "items": {
           "factors": [
             "detail",
+            "evidence",
             "key",
             "label",
             "points",
@@ -7515,10 +7821,14 @@
       "body": [],
       "response": {
         "top": [
+          "completeness",
           "cost_method",
           "cost_method_note",
           "coverage",
+          "data_contract",
+          "incomplete_reasons",
           "mint",
+          "snapshot",
           "sort",
           "summary",
           "traders",
@@ -7530,23 +7840,31 @@
             "bought_sol",
             "buys",
             "cost_basis_complete",
+            "cost_basis_evidence",
             "first_trade_at",
             "held_value_sol",
             "historical_pnl_sol",
             "historical_tokens",
             "historical_win_rate",
+            "holding_evidence",
             "is_alpha_tracked",
             "is_kol",
             "kol_name",
             "last_trade_at",
+            "open_unknown_cost_tokens",
             "rank",
             "realized_pnl_sol",
+            "realized_status",
             "roi",
             "sells",
             "sold_sol",
             "still_holding",
             "total_pnl_sol",
             "trades",
+            "unattributed_sells",
+            "unknown_consideration_trades",
+            "unknown_cost_tokens_sold",
+            "unknown_realized_cost_basis_sol",
             "unmatched_sell_tokens",
             "unrealized_pnl_sol",
             "wallet"
@@ -7567,8 +7885,12 @@
         ],
         "query": [
           "action",
+          "committed_cursor",
+          "committed_since",
           "cursor",
           "limit",
+          "lookback_s",
+          "order",
           "since",
           "until",
           "wallet"
@@ -7577,12 +7899,16 @@
       "body": [],
       "response": {
         "top": [
+          "committed",
           "coverage",
+          "data_contract",
           "filters",
           "has_more",
           "history",
           "mint",
+          "next_committed_cursor",
           "next_cursor",
+          "order",
           "trades"
         ],
         "items": {
@@ -7590,8 +7916,16 @@
             "action",
             "amounts",
             "block_time",
+            "committed_at",
             "early_buyer_rank",
+            "event",
+            "late",
+            "late_by_ms",
+            "market_price_observed_at",
+            "market_price_observed_at_status",
+            "market_price_semantics",
             "market_price_sol",
+            "market_price_source",
             "market_price_usd",
             "price_sol",
             "price_usd",
@@ -7950,14 +8284,19 @@
       "response": {
         "top": [
           "address",
+          "completeness",
           "coverage",
           "degraded_fields",
           "deployer_breakdown",
           "derived",
           "enrichment_unavailable",
           "flags",
+          "incomplete_reasons",
+          "pnl_basis_note",
           "recent_trades",
           "stats",
+          "stats_computed_at",
+          "stats_status",
           "stats_unavailable",
           "top_tokens",
           "trading_style"
@@ -7978,11 +8317,14 @@
             "last_traded_at",
             "peak_mc_usd",
             "realized_pnl_sol",
+            "realized_status",
             "sells",
             "sol_in",
             "sol_out",
             "token_mint",
-            "token_symbol"
+            "token_symbol",
+            "unattributed_sells",
+            "unknown_realized_cost_basis_sol"
           ]
         }
       }
@@ -8125,7 +8467,9 @@
         "path": [
           "address"
         ],
-        "query": []
+        "query": [
+          "scope"
+        ]
       },
       "body": [],
       "response": {
@@ -8136,12 +8480,22 @@
           "cache_invalidated",
           "cache_validation",
           "closed_positions",
+          "completeness",
           "computed_at",
+          "covers_full_window",
+          "data_contract",
+          "from",
           "holding_check",
+          "incomplete_reasons",
           "notes",
           "open_positions",
           "pnl_curve",
+          "scope",
           "summary",
+          "to",
+          "trade_cap",
+          "trades_used",
+          "truncated_by",
           "ttl_seconds",
           "window_days"
         ],
@@ -8153,11 +8507,13 @@
             "hold_minutes",
             "last_trade",
             "pnl_sol",
+            "realized_status",
             "result",
             "roi_pct",
             "sell_count",
             "sold_sol",
-            "token_mint"
+            "token_mint",
+            "unknown_realized_cost_basis_sol"
           ],
           "open_positions": [
             "avg_entry_price_sol",
@@ -8171,6 +8527,7 @@
             "holding_status",
             "holding_unverified_reason",
             "position_basis",
+            "pre_scope_cost_basis",
             "token_amount",
             "token_mint",
             "unrealized_pct",
@@ -8206,9 +8563,12 @@
           "cache_hit",
           "cache_invalidated",
           "cache_validation",
+          "completeness",
           "computed_at",
           "holding_check",
+          "incomplete_reasons",
           "positions",
+          "summary",
           "ttl_seconds"
         ],
         "items": {
@@ -8224,6 +8584,7 @@
             "holding_status",
             "holding_unverified_reason",
             "position_basis",
+            "pre_scope_cost_basis",
             "token_amount",
             "token_mint",
             "unrealized_pct",
@@ -8268,7 +8629,12 @@
             "action",
             "amounts",
             "block_time",
+            "event",
+            "market_price_observed_at",
+            "market_price_observed_at_status",
+            "market_price_semantics",
             "market_price_sol",
+            "market_price_source",
             "market_price_usd",
             "price_sol",
             "price_usd",

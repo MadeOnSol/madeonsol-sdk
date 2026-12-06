@@ -218,6 +218,7 @@ export interface KolFeedResponse extends FreeTierDelayMeta {
   /** Present only when an unknown include= value was sent. */
   include_errors?: Record<string, { status: number; error: string }>;
   _rid?: string;
+  data_contract?: DataContract;
 }
 
 export interface KolLeaderboardEntry {
@@ -248,6 +249,23 @@ export interface KolLeaderboardEntry {
   entry_mc_samples?: number | null;
   /** Average entry market cap (USD) over the period; null when unknown. */
   avg_entry_mc_usd?: number | null;
+  strategy_tag_source?: "classifier_076" | "fifo_auto_v2" | "in_window_auto_512" | null;
+  auto_strategy_tag_source?: "fifo_auto_v2" | "in_window_auto_512";
+  /** `fifo_full_history` = win_rate is the full-history FIFO win rate. Absent = the in-window leaderboard win rate. */
+  win_rate_method?: "fifo_full_history" | "unavailable";
+  /** `not_computed_for_period` = the FIFO win rate exists for 7d and 30d only (win_rate null for other periods). */
+  win_rate_status?: KolWinrateStatus | "not_computed_for_period";
+  win_rate_window?: "7d" | "30d" | null;
+  win_rate_rule_version?: string | null;
+  win_rate_computed_at?: string | null;
+  /** Win-rate denominator for win_rate_window. */
+  closed_positions_known?: number | null;
+  /** Closed positions with an unproven realization in win_rate_window (not in the denominator). */
+  unknown_realizations_winrate?: number | null;
+  /** (KOL, token) positions with a sell of unknown proceeds, excluded from realized PnL / win rate / ROI. */
+  unknown_realizations?: number;
+  unknown_proceeds_sells?: number;
+  incomplete_reasons?: Array<"proceeds_unattributed" | (string & {})>;
 }
 
 export interface KolLeaderboardPagination {
@@ -305,6 +323,8 @@ export interface KolPnlByToken {
   mint?: string;
   /** @deprecated Never sent by the API — use `pnl` (SOL). */
   realized_pnl_usd?: number;
+  /** Sells with unknown proceeds on this token. */
+  unknown_proceeds_sells?: number;
 }
 
 /** `recent_winners` / `recent_losers` row on `GET /kol/{wallet}`. */
@@ -783,6 +803,21 @@ export interface TokenTopTrader {
   historical_win_rate: number | null;
   historical_pnl_sol: number | null;
   historical_tokens: number | null;
+  /** `known` / `partial` (some sells unattributed) / `unknown` (every sell unattributed: unknown, not a loss). */
+  realized_status?: "known" | "partial" | "unknown";
+  /** Sells whose proceeds went to another wallet. 0 when complete. */
+  unattributed_sells?: number;
+  /** Cost basis consumed by unattributed sells; not in realized_pnl_sol or ROI. */
+  unknown_realized_cost_basis_sol?: number;
+  /** FIFO only: trades whose SOL consideration is unknown. Null under average_cost. */
+  unknown_consideration_trades?: number | null;
+  /** FIFO only: tokens sold out of lots bought with unknown consideration. Null under average_cost. */
+  unknown_cost_tokens_sold?: number | null;
+  /** FIFO only: open tokens bought with unknown consideration (unrealized/total PnL then null). Null under average_cost. */
+  open_unknown_cost_tokens?: number | null;
+  cost_basis_evidence?: "verified" | "inferred" | "unknown";
+  /** `inferred` = still_holding from the open FIFO position (no balance read); never `verified` here. */
+  holding_evidence?: "verified" | "inferred" | "unknown";
 }
 
 export interface TokenTopTradersResponse {
@@ -803,6 +838,9 @@ export interface TokenTopTradersResponse {
    *  list means "outside the write-gate", not "nobody traded". */
   coverage?: TradeCoverage;
   _rid?: string;
+  data_contract?: DataContract;
+  /** Empty when complete. */
+  incomplete_reasons?: PnlIncompleteReason[];
 }
 
 // ─── Coordination history (v1.9) ───────────────────────────────────────────
@@ -1083,6 +1121,10 @@ export interface HotToken {
   entry_rank_avg?: number | null;
   unique_strategies?: number | null;
   strategies?: string[] | null;
+  /** KOL sells whose SOL proceeds are unknown, left out of total_sell_sol and net flow (never 0 SOL). Null = not measured. */
+  unknown_proceeds_sells?: number | null;
+  /** False when unknown_proceeds_sells > 0 (real sell volume is higher). Null = not measured. */
+  sell_sol_complete?: boolean | null;
 }
 
 export interface KolHotTokensResponse {
@@ -1120,6 +1162,8 @@ export interface KolPnlCurvePoint {
   day_pnl: number;
   cumulative_pnl: number;
   trades: number;
+  /** Sells with unknown proceeds on this day. */
+  unknown_sells?: number;
 }
 
 export interface KolClosedPosition {
@@ -1136,6 +1180,9 @@ export interface KolClosedPosition {
   result: "win" | "loss";
   first_trade: string;
   last_trade: string;
+  /** `unknown` = a sell of this position has unknown proceeds. */
+  realization_status?: "known" | "unknown";
+  unknown_proceeds_sells?: number;
 }
 
 export interface KolOpenPosition {
@@ -1159,6 +1206,12 @@ export interface KolPnlResponse {
   closed_positions?: KolClosedPosition[] | null;
   open_positions?: KolOpenPosition[] | null;
   period: string;
+  /** Sells with unknown proceeds in the window. 0 when complete. */
+  unknown_proceeds_sells?: number;
+  /** Positions with a sell of unknown proceeds, excluded from realized PnL / win rate / ROI. 0 when complete. */
+  unknown_realizations?: number;
+  /** Empty when complete. */
+  incomplete_reasons?: Array<"proceeds_unattributed" | (string & {})>;
 }
 
 export interface KolTrendingParams {
@@ -1354,6 +1407,41 @@ export interface KolCompareProfile {
   percentile_pnl_30d?: number | null;
   percentile_winrate_30d?: number | null;
   percentile_early_entry_30d?: number | null;
+  /** Where strategy_tag comes from: `classifier_076` = the roster classifier; otherwise the auto tag and its method. */
+  strategy_tag_source?: "classifier_076" | "fifo_auto_v2" | "in_window_auto_512" | null;
+  /** `fifo_auto_v2` = median hold of known FIFO lots; `in_window_auto_512` = first buy to first sell per token in 30 days. */
+  auto_strategy_tag_source?: "fifo_auto_v2" | "in_window_auto_512";
+  /** `fifo_full_history` = full-history FIFO; `unavailable` = no FIFO computation within 2 h (winrate_* null, never 0). Absent = the in-window method. */
+  winrate_method?: "fifo_full_history" | "unavailable";
+  winrate_rule_version?: string | null;
+  winrate_definition?: string;
+  /** When the FIFO win rate was computed (at most 2 h before it is served). */
+  winrate_computed_at?: string | null;
+  /** Minimum known closed positions before a win rate is published. */
+  winrate_min_known?: number;
+  /** Status of winrate_30d. */
+  winrate_status?: KolWinrateStatus;
+  winrate_status_7d?: KolWinrateStatus;
+  winrate_status_30d?: KolWinrateStatus;
+  /** Win-rate denominator: completed buy lots whose realization is proven. */
+  closed_positions_known_7d?: number;
+  closed_positions_known_30d?: number;
+  /** All completed buy lots: known + unknown realizations. */
+  closed_positions_all_7d?: number;
+  closed_positions_all_30d?: number;
+  /** Closed positions whose realization is unproven: never a win or loss, not in the denominator. */
+  unknown_realizations_7d?: number;
+  unknown_realizations_30d?: number;
+  /** Per reason: opening_inventory_unproven / consideration_unknown / closure_unproven. */
+  unknown_by_reason_30d?: Record<string, number> | null;
+  /** Positions excluded from pnl_7d for unknown proceeds. */
+  pnl_unknown_realizations_7d?: number;
+  /** (KOL, token) positions with a sell of unknown proceeds, excluded from realized PnL / win rate / ROI. */
+  unknown_realizations?: number;
+  /** KOL sells with unknown proceeds in the window. 0 when complete. */
+  unknown_proceeds_sells?: number;
+  /** Empty when complete. */
+  incomplete_reasons?: Array<"proceeds_unattributed" | (string & {})>;
 }
 
 export interface KolCompareOverlapToken {
@@ -1714,6 +1802,7 @@ export interface DeployerProfileResponse {
   /** PRO+ capital intelligence; absent when disabled. */
   capital_intelligence?: Record<string, unknown>;
   _rid?: string;
+  data_contract?: DataContract;
 }
 
 /** @deprecated Not what GET /deployer-hunter/{wallet} returns — use {@link DeployerProfileResponse}. Kept for source compatibility. */
@@ -2216,6 +2305,10 @@ export interface AlphaWalletEntry {
   buy_size_stddev?: number;
   active_hours?: number | null;
   bot_confidence?: string | null;
+  /** Early-buyer pairs whose realization is unknown (unattributed sell): excluded from win_rate, net_pnl_sol and roi. Null before migration 511. */
+  unknown_realizations?: number | null;
+  /** SOL bought on those unknown-realization pairs, left out of net_pnl_sol and roi (neither a loss nor a gain). */
+  unknown_cost_basis_sol?: number | null;
 }
 
 export interface AlphaLeaderboardResponse {
@@ -2266,10 +2359,16 @@ export interface AlphaWalletSummary {
 }
 
 export interface AlphaWalletResponse {
-  wallet: string;
+  /** @deprecated Not returned by the API. */
+  wallet?: string;
   summary: AlphaWalletSummary;
-  positions: AlphaWalletPosition[];
-  bot_signals: AlphaWalletBotSignal[];
+  /** @deprecated Not returned by the API; use `tokens`. */
+  positions?: AlphaWalletPosition[];
+  /** @deprecated Not returned at this level. */
+  bot_signals?: AlphaWalletBotSignal[];
+  /** Early-buyer tokens of this wallet (the array the API returns). */
+  tokens?: AlphaWalletToken[];
+  coverage?: TradeCoverage;
 }
 
 export interface AlphaLinkedWallet {
@@ -2315,6 +2414,8 @@ export interface AlphaCapTableBuyer {
   exited_without_sell?: boolean;
   /** 2026-10, only with `include_scout_scores: true`: KOL buyers' scout score as of first_buy_at (no hindsight); null for non-KOLs. */
   scout_score?: { as_of: string; first_touches_30d: number; avg_followers_4h: number | null; swarm_3plus_pct: number | null; swarm_5plus_pct: number | null; scout_tier: "S" | "A" | "B" | "C" | null } | null;
+  /** `unknown_consideration` = the first buy settled in a quote we cannot price; first_buy_sol is then null (never 0). */
+  first_buy_sol_status?: "measured" | "unknown_consideration";
 }
 
 /** A wallet's current balance of one mint, read from chain (`getTokenAccountsByOwner`). `amount_raw` is a u64 decimal string. */
@@ -2790,6 +2891,18 @@ export interface TokenBundleShareResponse {
   as_of: string;
   note?: string;
   _rid?: string;
+  /** Names what bundled_pct_of_supply_now measures: the broad same-slot / same-block heuristic. */
+  bundled_pct_basis?: "same_slot_heuristic" | "same_block_heuristic";
+  /** RATIO in [0, 1]: the STRICT measure, a proven lower bound (launch bundle + same-transaction buyers). */
+  strict_bundle_pct_of_supply_now?: number | null;
+  strict_bundle?: StrictBundle;
+  /** True only when every cluster in the window was read. */
+  clusters_complete?: boolean;
+  /** Most clusters read per request (200) on the older read; null when wallet_set.source is token_bundle_wallet_set. */
+  clusters_limit?: number | null;
+  wallet_set?: BundleWalletSet;
+  /** `per_wallet`, `census` (one holders census at one slot) or `none` (wallet set incomplete, nothing read). */
+  balance_method?: "per_wallet" | "census" | "none";
 }
 
 /** Filters for the `token:bundles` WS channel (all optional, AND-combined; invalid values reject the channel). */
@@ -3079,6 +3192,9 @@ export interface TokenHoldersResponse {
   source: TokenHoldersSource;
   /** Only with `include_wallet_flags: true`. */
   wallet_flags_meta?: WalletFlagsMeta;
+  data_contract?: DataContract;
+  /** Present only when your tier withheld rows the next tier would disclose. */
+  upgrade_hint?: UpgradeHint;
 }
 
 /* ── Token locks & vesting (Streamflow / Jupiter Lock / Bonfida) — GET /tokens/{mint}/locks, /tokens/locks, /tokens/unlocks ── */
@@ -4420,6 +4536,12 @@ export interface CandlesResponse {
   history_clamped?: boolean;
   /** true = the whole requested window is older than the plan floor (200 with no candles). */
   history_outside_plan?: boolean;
+  /** `none`: only stored candles are returned; missing buckets are absent, never synthesized. */
+  gap_fill?: "none";
+  /** Start of the bucket containing as_of: candles at or after it are still open. */
+  open_bucket_start?: string;
+  /** False when the per-candle quality lookup failed (null quality = not checked). */
+  quality_checked?: boolean;
 }
 
 export type TokenFlowWindow = "1h" | "24h";
@@ -4465,6 +4587,14 @@ export interface TokenTradesParams {
   since?: number;
   /** Unix epoch seconds — default now. */
   until?: number;
+  /** `committed` = rows in storage order, resumable with `next_committed_cursor` (default `block_time`). */
+  order?: "block_time" | "committed";
+  /** `order=committed` only: `next_committed_cursor` of the previous page, unchanged. */
+  committed_cursor?: string;
+  /** `order=committed` only: Unix milliseconds start (default now - 1 h, at most 48 h back). */
+  committed_since?: number;
+  /** `order=committed` only: 60-172800 s (default 86400), how much older than its storage time a row may be and still be covered. */
+  lookback_s?: number;
 }
 
 export interface TokenTrade {
@@ -4498,6 +4628,19 @@ export interface TokenTrade {
   /** Solana block time (Unix seconds). */
   block_time: number;
   traded_at: string;
+  /** `order=committed` only: when the row was stored (insert time, microseconds). */
+  committed_at?: string;
+  /** `order=committed` only: committed_at - block_time in milliseconds. */
+  late_by_ms?: number | null;
+  /** `order=committed` only: true when late_by_ms > 60000 (never a live frame). */
+  late?: boolean | null;
+  /** When mc-tracker measured market_price_*; null = not recorded for this row. */
+  market_price_observed_at?: string | null;
+  market_price_observed_at_status?: "observed" | "not_recorded" | "not_applicable";
+  /** `mc_tracker` when market_price_observed_at is set; null when we cannot tell. */
+  market_price_source?: "mc_tracker" | null;
+  /** `last_measured_market_price` = the token's last measured price, NOT the price at this trade. */
+  market_price_semantics?: "last_measured_market_price" | null;
 }
 
 export interface TokenTradesFilters {
@@ -4560,6 +4703,11 @@ export interface TokenTradesResponse {
   filters: TokenTradesFilters;
   coverage: TokenTradesCoverage;
   _rid?: string;
+  data_contract?: DataContract;
+  /** `order=committed` only: the bounds of this page. */
+  committed?: TokenTradesCommitted;
+  /** `order=committed` only: always present; pass it back as `committed_cursor`. */
+  next_committed_cursor?: string;
 }
 
 // ─── Token depth / price impact (v2.21) ─────────────────────────────────────
@@ -4823,6 +4971,11 @@ export interface WalletTopToken {
   current_mc_usd:   number | null;
   peak_mc_usd:      number | null;
   last_traded_at:   string;
+  realized_status?: "known" | "partial" | "unknown";
+  /** Sells whose proceeds went to another wallet. 0 when complete. */
+  unattributed_sells?: number;
+  /** Cost basis consumed by unattributed sells; not in realized_pnl_sol. */
+  unknown_realized_cost_basis_sol?: number;
 }
 
 export interface WalletTradingStyle {
@@ -4929,6 +5082,14 @@ export interface WalletStatsResponse {
    */
   degraded_fields?: Array<"top_tokens" | "trading_style" | "deployer_breakdown" | "recent_trades" | "biggest_miss" | (string & {})>;
   _rid?: string;
+  /** `fresh` / `stale` (last complete result, at most 5 min old) / `unavailable`. */
+  stats_status?: "fresh" | "stale" | "unavailable";
+  /** When the served stats were computed. Null when stats_status is unavailable. */
+  stats_computed_at?: string | null;
+  /** Fixed sentence on the known-basis PnL rule. */
+  pnl_basis_note?: string;
+  /** Empty when complete. */
+  incomplete_reasons?: PnlIncompleteReason[];
 }
 
 export interface WalletPnlSummary {
@@ -4977,6 +5138,10 @@ export interface WalletClosedPosition {
   result: "win" | "loss" | "breakeven";
   first_trade: string | null;
   last_trade:  string | null;
+  /** `partial` = some disposals unknown (pnl_sol is the known part); `unknown` = only unknown disposals. */
+  realized_status?: "known" | "partial" | "unknown";
+  /** Cost basis of lots consumed by unknown disposals; not in pnl_sol. */
+  unknown_realized_cost_basis_sol?: number;
 }
 
 export interface WalletOpenPosition {
@@ -5003,6 +5168,8 @@ export interface WalletOpenPosition {
   cost_basis_status?: "known" | "partial";
   /** Present (non-null) only when `holding_status` is `verified`. */
   holding?: WalletPositionHolding | null;
+  /** `scope=recent` answers that do not cover the full window: the pre-scope cost basis is unknown, never 0. */
+  pre_scope_cost_basis?: "unknown";
 }
 
 /** 2026-10: proven on-chain holding for one swap-derived position. */
@@ -5067,6 +5234,17 @@ export interface WalletPnlResponse {
    * built from zero covered trades, not that the wallet never traded. */
   coverage?: TradeCoverage;
   _rid?: string;
+  data_contract?: DataContract;
+  /** Empty when complete. */
+  incomplete_reasons?: PnlIncompleteReason[];
+  /** `scope=recent` only: true when no older trade exists in the window. */
+  covers_full_window?: boolean;
+  /** `scope=recent` only. */
+  trade_cap?: number;
+  /** `scope=recent` only: trades this PnL was computed from (at most trade_cap). */
+  trades_used?: number;
+  /** `scope=recent` only: why older trades were not read. */
+  truncated_by?: "trade_cap" | "time_budget" | null;
 }
 
 export interface WalletPositionsResponse {
@@ -5086,6 +5264,8 @@ export interface WalletPositionsResponse {
   /** v2.22.4 — trade-coverage disclosure (additive). */
   coverage?: TradeCoverage;
   _rid?: string;
+  /** Empty when complete. */
+  incomplete_reasons?: PnlIncompleteReason[];
 }
 
 export interface WalletHoldingsParams {
@@ -5170,6 +5350,13 @@ export interface WalletTrade {
   market_price_usd: number | null;
   block_time:   number;
   traded_at:    string;
+  /** When mc-tracker measured market_price_*; null = not recorded for this row. */
+  market_price_observed_at?: string | null;
+  market_price_observed_at_status?: "observed" | "not_recorded" | "not_applicable";
+  /** `mc_tracker` when market_price_observed_at is set; null when we cannot tell. */
+  market_price_source?: "mc_tracker" | null;
+  /** `last_measured_market_price` = the token's last measured price, NOT the price at this trade. */
+  market_price_semantics?: "last_measured_market_price" | null;
 }
 
 export interface WalletTradesFilters {
@@ -5288,6 +5475,10 @@ export interface TokenResponseBody {
   token_supply_burn_detected?: boolean | null;
   /** LP-burn evidence. Only "verified" means the LP was proven burnt. */
   lp_burn_status?: LpBurnStatus;
+  /** Why vwap_price_usd / vwap_price_sol are null, or `ok`. A VWAP more than 1000x from the price is withheld. */
+  vwap_status?: "ok" | "unavailable" | "no_price_reference" | "implausible_vs_price";
+  /** Per-token data contract (on `token.batch()` items). */
+  data_contract?: DataContract;
 }
 
 /** LP-burn evidence: only "verified" means proven; "unknown" is the honest default. */
@@ -5316,6 +5507,9 @@ export interface TokenResponse {
   /** Includes that were requested. */
   included?: string[];
   _rid?: string;
+  data_contract?: DataContract;
+  /** Only with `include=flow_24h` on ULTRA+. */
+  flow_24h?: TokenFlow24h;
 }
 
 export interface TokenBatchResponse {
@@ -6284,6 +6478,294 @@ function buildUrl(baseUrl: string, path: string, params?: Record<string, string 
 
 // ─── KOL namespace ───────────────────────────────────────────────────────────
 
+/**
+ * `data_contract`: which data state an answer reflects. `source_as_of` is the
+ * newest source observation behind the answer, `ingest_watermark` how far our
+ * writer has committed; each comes with an evidence class (never guessed).
+ */
+export interface DataContract {
+  version?: "sol-token-trades.v1" | "rhc-trades.v1" | "sol-holders.v1" | "rhc-holders.v1" | "sol-wallet-pnl.v1" | "rhc-wallet-pnl.v1" | "sol-kol-feed.v1" | "sol-token.v1" | "sol-deployer.v1" | (string & {});
+  /** When this block was assembled (ISO 8601). */
+  assembled_at?: string;
+  source_as_of?: string | null;
+  source_as_of_evidence?: "verified" | "inferred" | "unknown";
+  source_as_of_basis?: string;
+  source_cursor?: { position?: number; unit?: "slot" | "block" } | null;
+  ingest_watermark?: DataContractIngestWatermark | null;
+  ingest_watermark_status?: "measured" | "stale" | "unmeasured" | "not_applicable";
+  ingest_watermark_evidence?: "verified" | "inferred" | "unknown";
+  ingest_note?: string;
+  method?: { name?: string; version?: string | null };
+  coverage?: {
+    price_source?: string | null;
+    price_age_seconds?: number | null;
+    price_is_stale?: boolean | null;
+    last_trade_at?: string | null;
+    data_status?: Record<string, unknown> | null;
+    see?: string[];
+  };
+  evidence?: { price?: "verified" | "inferred" | "unknown" };
+}
+
+/** Writer checkpoint behind `DataContract.ingest_watermark`. */
+export interface DataContractIngestWatermark {
+  source?: "signal_recovery_checkpoints" | "rhc_holder_fold" | "holder_index" | (string & {});
+  collector?: string;
+  stream?: string;
+  position?: number;
+  position_unit?: "slot" | "block";
+  position_time?: string | null;
+  recorded_at?: string | null;
+  recorded_age_seconds?: number | null;
+  semantics?: string;
+  fresh_within_seconds?: number;
+  writer_state?: {
+    head_block?: number | null;
+    lag_blocks?: number | null;
+    binding?: string | null;
+    open_loss_owed_ranges?: number | null;
+    lowest_open_loss_owed_block?: number | null;
+  } | null;
+}
+
+/** Why a figure is missing from a PnL answer. Empty array = complete. */
+export type PnlIncompleteReason = "proceeds_unattributed" | "unknown_consideration" | "missing_cost_basis" | "time_budget" | "scope_recent" | (string & {});
+
+/** Win-rate status (KOL compare / leaderboard). Null win rate unless `available` or `partial`. */
+export type KolWinrateStatus = "available" | "partial" | "insufficient_sample" | "no_known_positions" | "no_closed_positions" | "unavailable" | (string & {});
+
+/** `flow_24h` on `GET /token/{mint}?include=flow_24h` (ULTRA+): 24 h organic buy/sell split from the 1-minute candle tape. */
+export interface TokenFlow24h {
+  status?: "ok" | "no_candles" | "incomplete" | "unavailable";
+  source?: "candle_tape_1m";
+  window_from?: string;
+  window_to?: string;
+  buy_volume_usd?: number | null;
+  sell_volume_usd?: number | null;
+  net_flow_usd?: number | null;
+  /** MEV volume, separate and not side-split. */
+  mev_volume_usd?: number | null;
+  buys?: number | null;
+  sells?: number | null;
+  candle_hours?: number;
+}
+
+/** `upgrade_hint`: present only when your tier withheld rows the next tier would disclose. */
+export interface UpgradeHint {
+  feature: string;
+  tier: "ULTRA" | "BUSINESS";
+  note: string;
+  checkout: string;
+}
+
+/** `strict_bundle` on `GET /tokens/{mint}/bundle-share`: how the strict, proven-lower-bound measure was computed. */
+export interface StrictBundle {
+  definition?: "launch_bundle_plus_same_transaction_buyers";
+  basis?: "proven_lower_bound";
+  funding_evidence_since?: string;
+  status?: "ok" | "unavailable" | "timeout" | "error" | "not_supported";
+  complete?: boolean;
+  incomplete_reason?: string | null;
+  wallets?: {
+    total?: number | null;
+    launch_cohort_wallets?: number | null;
+    linked_cluster_wallets?: number | null;
+    verified?: number | null;
+    holding?: number | null;
+  };
+  evidence?: {
+    same_transaction_wallets?: number;
+    identical_amount_wallets?: number | null;
+    funding_link_wallets?: number | null;
+  } | null;
+  funding_context?: { strict_wallets_with_funding_link_to_strict?: number; funding_evidence_since?: string } | null;
+  /** Raw token units as a decimal string. */
+  tokens_held_raw?: string | null;
+  /** RATIO in [0, 1]. */
+  held_pct_of_supply?: number | null;
+  note?: string;
+}
+
+/** `wallet_set` on `GET /tokens/{mint}/bundle-share`: where the bundle wallet set came from. */
+export interface BundleWalletSet {
+  source?: "token_bundle_wallet_set" | "token_bundle_clusters";
+  wallet_cap?: number | null;
+  incomplete_reason?: "clusters_truncated" | "cluster_wallets_truncated" | "wallet_set_truncated" | null;
+  active_slots?: number | null;
+}
+
+/** `committed` on `GET /tokens/{mint}/trades?order=committed`: the bounds of this page. */
+export interface TokenTradesCommitted {
+  horizon_at?: string | null;
+  horizon_lag_ms?: number | null;
+  horizon_reason?: "settle" | "open_writer" | "coverage_unknown";
+  horizon_detail?: string | null;
+  status?: "ok" | "stalled" | "horizon_unavailable";
+  settle_s?: number;
+  lookback_s?: number;
+  max_catchup_s?: number;
+  block_time_from?: number;
+  late_threshold_ms?: number;
+  dedupe_key?: string;
+  note?: string;
+}
+
+/** Signal products in the signal inbox. */
+export type SignalInboxProduct = "coordination" | "copytrade" | "rhc_coordination" | "rhc_copytrade";
+
+/** Query for `signalInbox()`. */
+export interface SignalInboxParams {
+  /** Comma list (or array) of products (default all four). The ack scope is this set. */
+  products?: SignalInboxProduct[] | string;
+  /** `next_cursor` of a previous page (bound to its product set), or the literal `"acked"` to resume from your acknowledged position. */
+  cursor?: string;
+  /** ISO 8601 start without a cursor (default 7 days ago). Not combinable with `cursor`. */
+  since?: string;
+  /** 1-500 (default 100). */
+  limit?: number;
+}
+
+/** One signal in the inbox. Deduplicate on `delivery_id` (delivery is at least once). */
+export interface SignalInboxItem {
+  /** `<product>:<id>`; the same key as on the WS frame and the webhook (body + X-MadeOnSol-Delivery-Id). */
+  delivery_id: string;
+  /** Numeric signal row id, as on the WS frame. */
+  signal_id: number;
+  product: SignalInboxProduct;
+  /** UTC, microsecond precision. */
+  fired_at: string;
+  /** Coordination products: the rule id. */
+  rule_id?: string;
+  /** Copy-trade products: the subscription id. */
+  subscription_id?: string;
+  /** Server-side push result (WS write or webhook 2xx), never proof that your client received it. */
+  delivery?: {
+    pushed?: boolean;
+    push_error?: "ws_not_connected" | "ws_not_subscribed" | "ws_replay_dropped" | "ws_failed" | "webhook_no_secret" | "webhook_failed" | null;
+  };
+  /** The signal row's own fields (same as the WS frame / webhook payload). */
+  data?: Record<string, unknown>;
+}
+
+/** `GET /signals/inbox` (PRO+). */
+export interface SignalInboxResponse {
+  products: SignalInboxProduct[];
+  scope: string;
+  signals: SignalInboxItem[];
+  next_cursor: string | null;
+  /** Exact: true only when another row exists after this page. */
+  has_more: boolean;
+  acked_cursor: string | null;
+  /** Per product (coordination 30, copytrade 7, rhc_coordination 30, rhc_copytrade 7 days). */
+  retention_days?: Record<string, number | null>;
+  retained_from?: string | null;
+  /** The window starts before what a selected product still keeps: older signals may have been pruned. */
+  start_before_retention?: boolean;
+}
+
+/** Body for `ackSignalInbox()`. */
+export interface SignalInboxAckParams {
+  /** A `next_cursor` from `signalInbox()`. */
+  cursor: string;
+  /** Optional. The scope is the cursor's own product set; a different set is refused. */
+  products?: SignalInboxProduct[];
+}
+
+/** `POST /signals/inbox/ack` (PRO+). Monotonic: an older or equal cursor changes nothing (`advanced: false`). */
+export interface SignalInboxAckResponse {
+  scope: string;
+  advanced: boolean;
+  /** Signals newly covered by this call. */
+  acked_now: number;
+  acked_cursor: string | null;
+}
+
+/** Why an insider-flow figure is null (never 0). */
+export type InsiderFlowNullReason =
+  | "unpriced_trades" | "firehose_gap" | "gap_state_unverified" | "not_captured" | "capture_unverified"
+  | "no_buy_volume" | "buy_volume_incomplete" | "liquidity_unknown" | "liquidity_stale" | "sol_price_unavailable"
+  | (string & {});
+
+/** One cohort (or the deduplicated `insiders` union) inside one insider-flow window. */
+export interface InsiderFlowCohortFlow {
+  wallets_trading: number | null;
+  wallets_selling: number | null;
+  buy_trades: number | null;
+  sell_trades: number | null;
+  /** Proven SOL spent on buys (unpriced trades excluded, counted in `unpriced_trades`). */
+  buy_sol: number | null;
+  /** Proven SOL received from sells. */
+  sell_sol: number | null;
+  /** Tokens sold (UI units). */
+  sell_tokens: number | null;
+  unpriced_trades: number | null;
+  amounts: "complete" | "partial" | null;
+  /** sell_sol - buy_sol. Positive = net selling. Null when amounts are partial or the window overlaps a capture gap. */
+  net_sell_sol: number | null;
+  net_sell_usd: number | null;
+  /** PERCENT of every proven buy in the window. */
+  net_sell_pct_of_buy_volume: number | null;
+  /** PERCENT of the token's liquidity_usd. */
+  net_sell_pct_of_liquidity: number | null;
+  null_reasons?: Record<string, InsiderFlowNullReason>;
+}
+
+/** One insider-flow window (`5m` or `15m`), ending at `as_of`. */
+export interface InsiderFlowWindow {
+  from: string;
+  to: string;
+  seconds: number;
+  status: "ok" | "no_trades" | "gap_overlap" | "gap_unverified" | "not_captured" | "capture_unverified";
+  /** Every stored trade of the token in the window. */
+  market: { buy_trades: number | null; sell_trades: number | null; buy_sol: number | null; sell_sol: number | null; unpriced_trades: number | null };
+  /** Each wallet counted once, even when it sits in several cohorts. */
+  insiders: InsiderFlowCohortFlow;
+  /** Per cohort; a wallet can appear in several, so these can add up to more than `insiders`. */
+  by_cohort: { creator?: InsiderFlowCohortFlow; early_buyers?: InsiderFlowCohortFlow; bundlers?: InsiderFlowCohortFlow; kols?: InsiderFlowCohortFlow };
+}
+
+/** `GET /tokens/{mint}/insider-flow` (PRO+, cached 15 s): net SOL selling by creator, early buyers, bundlers and KOLs. */
+export interface TokenInsiderFlowResponse {
+  mint: string;
+  as_of: string;
+  rule_version: string;
+  /** Windows are measured on our ingest clock. */
+  time_basis: "ingest_clock";
+  /** Keys `5m` and `15m`. */
+  windows: Record<string, InsiderFlowWindow>;
+  cohorts: {
+    creator?: { status: "known" | "platform_signer" | "not_recorded"; wallet: string | null };
+    early_buyers?: { status: "recorded" | "not_recorded"; wallets: number };
+    /** `not_measured` = launched before bundle detection started (2026-10-15 14:46 UTC). */
+    bundlers?: { status: "detected" | "none_detected" | "not_measured"; wallets: number };
+    kols?: { status: "matched_on_trades"; note?: string };
+  };
+  /** Per window `{ status: no_known_gap | gap_overlap | not_verified, overlapping }` plus `capture`. */
+  completeness: Record<string, unknown>;
+  liquidity: { liquidity_usd: number | null; updated_at: string | null; status: "ok" | "unknown" | "stale" | "no_primary_pool" };
+  sol_usd: { price: number | null; source?: string; status: "ok" | "unavailable" };
+  coverage?: TradeCoverage;
+  note?: string;
+}
+
+/** One early-buyer token on `GET /alpha/{wallet}`. */
+export interface AlphaWalletToken {
+  token_mint: string;
+  rank: number | null;
+  /** Null = unknown (see `first_buy_sol_status`), never 0. */
+  first_buy_sol: number | null;
+  first_buy_sol_status?: "measured" | "unknown_consideration";
+  first_buy_at: string | null;
+  /** Null = unknown, never 0. */
+  total_sol_bought: number | null;
+  total_sol_sold: number;
+  /** Null = realization unknown (an unattributed sell), never 0. */
+  realized_pnl_sol: number | null;
+  buy_count: number;
+  sell_count: number;
+  result: "win" | "loss" | "open" | "unknown" | (string & {});
+}
+
 class KolClient {
   constructor(private readonly _fetch: <T>(url: string) => Promise<T>, private readonly _baseUrl: string) {}
 
@@ -6685,6 +7167,17 @@ class TokenClient {
    * **ULTRA** adds individual KOL wallet addresses in kol_activity.top_buyers[].
    * @param mint Token mint address (base58).
    */
+  /**
+   * Insider sell pressure (`GET /tokens/{mint}/insider-flow`): net SOL selling by
+   * the creator, early buyers, bundlers and KOLs over the last 5 and 15 minutes,
+   * against the window's buy volume and the token's liquidity. Unproven amounts
+   * are null with `null_reasons`, never 0. Cached 15 s per token. **PRO+.**
+   * @param mint Token mint address.
+   */
+  insiderFlow(mint: string): Promise<TokenInsiderFlowResponse> {
+    return this._fetch(buildUrl(this._baseUrl, `/tokens/${encodeURIComponent(mint)}/insider-flow`));
+  }
+
   get(mint: string, params?: TokenGetParams): Promise<TokenResponse> {
     const include = Array.isArray(params?.include) ? params.include.join(",") : params?.include;
     return this._fetch(buildUrl(this._baseUrl, `/token/${encodeURIComponent(mint)}`, include ? { include } : undefined));
@@ -7464,6 +7957,8 @@ class WalletClient {
    * makes the cutoff visible.
    *
    * **PRO+**.
+   * `scope: "recent"` = PnL over the most recent trades that fit the 3-second budget (at most 10,000; never refused for size;
+   * labelled with `trades_used`, `covers_full_window`, `truncated_by`). Default `full` = the whole 90-day window.
    * @param address Solana wallet address.
    * @example
    * ```ts
@@ -7475,8 +7970,8 @@ class WalletClient {
    * }
    * ```
    */
-  pnl(address: string): Promise<WalletPnlResponse> {
-    return this._get(buildUrl(this._baseUrl, `/wallet/${encodeURIComponent(address)}/pnl`));
+  pnl(address: string, params?: { scope?: "full" | "recent" }): Promise<WalletPnlResponse> {
+    return this._get(buildUrl(this._baseUrl, `/wallet/${encodeURIComponent(address)}/pnl`, params?.scope ? { scope: params.scope } : undefined));
   }
 
   /**
@@ -7615,7 +8110,7 @@ class CoordinationAlertsClient {
   /**
    * Create a coordination alert rule. Returns the rule plus a one-time
    * `webhook_secret` (save it — used for HMAC-SHA256 signature verification).
-   * Tier quotas: PRO 5 rules, ULTRA 20 rules.
+   * Tier quotas: PRO 5, ULTRA 20, BUSINESS 100 rules.
    */
   create(params: CoordinationAlertCreateParams): Promise<CoordinationAlertCreateResponse> {
     return this._post(buildUrl(this._baseUrl, "/kol/coordination/alerts"), params);
@@ -7901,7 +8396,7 @@ class CopyTradeClient {
   /**
    * Create a copy-trade rule (mirror N source wallets). Returns a one-time
    * `webhook_secret` when `webhook_url` is set — save it. Tier quotas: PRO 3
-   * rules × 5 wallets, ULTRA 20 × 50.
+   * rules × 5 wallets, ULTRA 20 × 50, BUSINESS 100 × 250.
    */
   create(params: CopyTradeCreateParams): Promise<CopyTradeCreateResponse> {
     return this._post(buildUrl(this._baseUrl, "/copytrade/subscriptions"), params);
@@ -8135,7 +8630,7 @@ export class MadeOnSol {
   }
 
   private _headers(): Record<string, string> {
-    return { Authorization: `Bearer ${this._apiKey}`, Accept: "application/json", "User-Agent": "madeonsol-sdk/4.5.0" };
+    return { Authorization: `Bearer ${this._apiKey}`, Accept: "application/json", "User-Agent": "madeonsol-sdk/4.6.0" };
   }
 
   /**
@@ -8171,6 +8666,29 @@ export class MadeOnSol {
    */
   getSignalPerformance(name: SignalName | string, params?: { history?: boolean }): Promise<SignalPerformanceResponse> {
     return this._request(buildUrl(this._baseUrl, `/signals/${encodeURIComponent(name)}/performance`, params));
+  }
+
+  /**
+   * Signal inbox (`GET /signals/inbox`): your coordination, copy-trade, RHC
+   * coordination and RHC copy-trade signals in ONE resumable order, including
+   * signals fired while you were offline. Deduplicate on `delivery_id`.
+   * Fetching does not acknowledge: call `ackSignalInbox()`. Pass
+   * `cursor: "acked"` to resume from your acknowledged position. **PRO+.**
+   * Answers 503 `feature_disabled` until the inbox is enabled server-side.
+   */
+  signalInbox(params?: SignalInboxParams): Promise<SignalInboxResponse> {
+    const products = Array.isArray(params?.products) ? params.products.join(",") : params?.products;
+    return this._request(buildUrl(this._baseUrl, "/signals/inbox", {
+      products, cursor: params?.cursor, since: params?.since, limit: params?.limit,
+    }));
+  }
+
+  /**
+   * Acknowledge inbox signals up to and including `cursor` (`POST /signals/inbox/ack`).
+   * Monotonic read marker: nothing is deleted. **PRO+.**
+   */
+  ackSignalInbox(params: SignalInboxAckParams): Promise<SignalInboxAckResponse> {
+    return this._requestWithBody("POST", `${this._baseUrl}/signals/inbox/ack`, params);
   }
 
   /** Signal Scorecard catalog (`GET /signals`): every signal, its methodology and its performance endpoint. Any key. */
