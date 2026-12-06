@@ -364,3 +364,51 @@ export const bundleExitEvt = {
   bought_tokens: 100, sold_tokens: 50, sold_pct: 0.5, realized_sol: 1.2, last_sell_at: "t", recent_sells: [{ wallet: "A", tx_signature: "S", tokens: null, sol: 0.4, at: "t" }],
 } satisfies TokenBundleExitEvent;
 export const bundlesFilters: TokenBundlesFilters = { mints: ["M"], min_wallets: 3, phases: ["later"], atomic_only: true, bundle_events: ["token:bundle_exit"] };
+
+// 2026-12-06 contract sync (#1747): signal inbox, insider flow, data contracts, unknown-realization counters.
+import type {
+  SignalInboxResponse as _SignalInboxResponse,
+  SignalInboxAckResponse as _SignalInboxAckResponse,
+  TokenInsiderFlowResponse as _TokenInsiderFlowResponse,
+  DataContract as _DataContract,
+  TokenTrade as _TokenTrade,
+  TokenBundleShareResponse as _TokenBundleShareResponse,
+  KolLeaderboardEntry as _KolLeaderboardEntry,
+  AlphaWalletResponse as _AlphaWalletResponse,
+  WalletPnlResponse as _WalletPnlResponse,
+} from "../src/index.js";
+export const inbox: _SignalInboxResponse = {
+  products: ["coordination", "rhc_copytrade"], scope: "coordination,rhc_copytrade",
+  signals: [{ delivery_id: "coordination:1", signal_id: 1, product: "coordination", fired_at: "t", rule_id: "r", delivery: { pushed: true, push_error: null }, data: {} }],
+  next_cursor: null, has_more: false, acked_cursor: null, retention_days: { coordination: 30, rhc_copytrade: 7 }, retained_from: null, start_before_retention: true,
+};
+export const inboxAck: _SignalInboxAckResponse = { scope: "coordination", advanced: false, acked_now: 0, acked_cursor: null };
+const flowNull = { wallets_trading: null, wallets_selling: null, buy_trades: null, sell_trades: null, buy_sol: null, sell_sol: null, sell_tokens: null,
+  unpriced_trades: null, amounts: null, net_sell_sol: null, net_sell_usd: null, net_sell_pct_of_buy_volume: null, net_sell_pct_of_liquidity: null,
+  null_reasons: { net_sell_sol: "not_captured" } } as const;
+export const insider: _TokenInsiderFlowResponse = {
+  mint: "M", as_of: "t", rule_version: "insider_flow_v1", time_basis: "ingest_clock",
+  windows: { "5m": { from: "t", to: "t", seconds: 300, status: "not_captured", market: { buy_trades: null, sell_trades: null, buy_sol: null, sell_sol: null, unpriced_trades: null },
+    insiders: flowNull, by_cohort: { creator: flowNull, kols: flowNull } } },
+  cohorts: { creator: { status: "platform_signer", wallet: null }, bundlers: { status: "not_measured", wallets: 0 }, kols: { status: "matched_on_trades" } },
+  completeness: { capture: "not_captured" }, liquidity: { liquidity_usd: null, updated_at: null, status: "unknown" }, sol_usd: { price: 150.1, source: "x", status: "ok" },
+};
+export const dc: _DataContract = { version: "sol-token-trades.v1", assembled_at: "t", source_as_of: null, source_as_of_evidence: "unknown", source_cursor: null,
+  ingest_watermark: { source: "signal_recovery_checkpoints", position: 1, position_unit: "slot", position_time: null, writer_state: null }, ingest_watermark_status: "unmeasured" };
+export const committedTrade: Pick<_TokenTrade, "committed_at" | "late" | "late_by_ms" | "market_price_observed_at" | "market_price_observed_at_status" | "market_price_source" | "market_price_semantics"> = {
+  committed_at: "t", late: null, late_by_ms: null, market_price_observed_at: null, market_price_observed_at_status: "not_recorded", market_price_source: null, market_price_semantics: "last_measured_market_price",
+};
+export const strict: Pick<_TokenBundleShareResponse, "strict_bundle_pct_of_supply_now" | "clusters_limit" | "wallet_set" | "balance_method" | "strict_bundle"> = {
+  strict_bundle_pct_of_supply_now: null, clusters_limit: null, wallet_set: { source: "token_bundle_wallet_set", wallet_cap: 2000, incomplete_reason: null, active_slots: 3 },
+  balance_method: "census", strict_bundle: { status: "ok", evidence: null, funding_context: null, tokens_held_raw: "18446744073709551615", held_pct_of_supply: 0.12 },
+};
+export const lbWinrate: Pick<_KolLeaderboardEntry, "win_rate_status" | "win_rate_window" | "closed_positions_known" | "strategy_tag_source"> = {
+  win_rate_status: "not_computed_for_period", win_rate_window: null, closed_positions_known: null, strategy_tag_source: null,
+};
+export const alphaWallet: _AlphaWalletResponse = {
+  summary: {} as _AlphaWalletResponse["summary"],
+  tokens: [{ token_mint: "M", rank: 1, first_buy_sol: null, first_buy_sol_status: "unknown_consideration", first_buy_at: null, total_sol_bought: null, total_sol_sold: 0, realized_pnl_sol: null, buy_count: 1, sell_count: 0, result: "unknown" }],
+};
+export const pnlRecent: Pick<_WalletPnlResponse, "incomplete_reasons" | "covers_full_window" | "truncated_by" | "trades_used" | "trade_cap"> = {
+  incomplete_reasons: ["scope_recent", "time_budget"], covers_full_window: false, truncated_by: "time_budget", trades_used: 10000, trade_cap: 10000,
+};

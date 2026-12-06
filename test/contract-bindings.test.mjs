@@ -215,3 +215,41 @@ test("opt-in balance / flag params reach the query string", async () => {
   assert.equal(calls[6].url.search, "");
   assert.equal(calls[7].url.search, "");
 });
+
+test("signal inbox + ack + insider-flow + wallet pnl scope bind the right method, path and query", async () => {
+  const c = client();
+  nextBody = { products: ["copytrade"], scope: "copytrade", signals: [{ delivery_id: "copytrade:7", signal_id: 7, product: "copytrade", fired_at: "t",
+    subscription_id: "s", delivery: { pushed: false, push_error: "ws_not_connected" }, data: { mint: "M" } }], next_cursor: "c1", has_more: false, acked_cursor: null,
+    retention_days: { copytrade: 7 }, retained_from: null, start_before_retention: false };
+  assert.deepEqual(await c.signalInbox({ products: ["copytrade", "coordination"], cursor: "acked", limit: 50 }), nextBody);
+  let call = calls.at(-1);
+  assert.equal(call.method, "GET");
+  assert.equal(call.url.pathname, "/api/v1/signals/inbox");
+  assert.equal(call.url.searchParams.get("products"), "copytrade,coordination");
+  assert.equal(call.url.searchParams.get("cursor"), "acked");
+  assert.equal(call.url.searchParams.get("limit"), "50");
+  assert.equal(call.url.searchParams.has("since"), false);
+
+  nextBody = { scope: "copytrade", advanced: true, acked_now: 1, acked_cursor: "c1" };
+  assert.deepEqual(await c.ackSignalInbox({ cursor: "c1" }), nextBody);
+  call = calls.at(-1);
+  assert.equal(call.method, "POST");
+  assert.equal(call.url.pathname, "/api/v1/signals/inbox/ack");
+  assert.deepEqual(call.body, { cursor: "c1" });
+
+  nextBody = { mint: "M", as_of: "t", rule_version: "insider_flow_v1", time_basis: "ingest_clock", windows: {}, cohorts: {}, completeness: {},
+    liquidity: { liquidity_usd: null, updated_at: null, status: "no_primary_pool" }, sol_usd: { price: null, status: "unavailable" } };
+  assert.deepEqual(await c.token.insiderFlow("M"), nextBody);
+  assert.equal(calls.at(-1).url.pathname, "/api/v1/tokens/M/insider-flow");
+  assert.equal(calls.at(-1).url.search, "");
+
+  await c.wallet.pnl("W", { scope: "recent" });
+  assert.equal(calls.at(-1).url.searchParams.get("scope"), "recent");
+  await c.wallet.pnl("W");
+  assert.equal(calls.at(-1).url.search, "");
+
+  await c.token.trades("M", { order: "committed", committed_cursor: "cc", lookback_s: 3600 });
+  assert.equal(calls.at(-1).url.searchParams.get("order"), "committed");
+  assert.equal(calls.at(-1).url.searchParams.get("committed_cursor"), "cc");
+  assert.equal(calls.at(-1).url.searchParams.get("lookback_s"), "3600");
+});
