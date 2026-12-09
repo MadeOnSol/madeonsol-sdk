@@ -7322,7 +7322,7 @@ class AlphaClient {
 
 // ─── Token namespace (/token/{mint}) ─────────────────────────────────────────
 
-// ── Sell quote (NOT RELEASED: SELL_QUOTE_API, default off → 404 sell_quote_not_released) ──
+// ── Sell quote (contract sell-quote.v1, live since 2026-12-09) ──
 
 export interface SellQuoteParams {
   /** Token amount to sell in RAW units (positive integer string, at most u64). */
@@ -7398,12 +7398,12 @@ class TokenClient {
   }
 
   /**
-   * NOT RELEASED (server flag SELL_QUOTE_API off → HTTP 404 `sell_quote_not_released`).
+   * Live since 2026-12-09 21:29 UTC.
    * Exact sell quote per venue, `GET /tokens/{mint}/sell-quote?amount=<raw>`: what a seller of `amount` raw
    * token units receives on each known venue, NET of fees, in the quote mint's raw units (`quote_mint`,
    * `quote_decimals`), as a snapshot at `as_of_slot` (`price_semantics: "snapshot_not_guaranteed"`). A venue
    * that cannot be proven is `status: "refused"` with a closed `reason` and null amounts. SOL/USD values are
-   * estimates. Tier provisional (PRO+).
+   * estimates. Tier PRO+.
    * @param mint Token mint address.
    * @param params `amount`: raw token units as a positive integer string (at most u64).
    */
