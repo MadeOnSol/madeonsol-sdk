@@ -2,7 +2,7 @@
   "schema": 1,
   "sdk": "madeonsol-sdk",
   "source_repo": "MadeOnSol/madeonsol",
-  "source_sha": "95eed62eaee7ae66741313b0dd3c0695dc817f6e",
+  "source_sha": "f543ba5c373dec8749fb84f04c0aac3f8fc3a525",
   "source_dirty": false,
   "contract_hash": "379a4504eb42a05fd32ad1c270bf3da75878b400d49813a5dfbd2150ba5c6603",
   "operation_count": 210

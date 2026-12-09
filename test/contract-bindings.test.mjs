@@ -243,6 +243,13 @@ test("signal inbox + ack + insider-flow + wallet pnl scope bind the right method
   assert.equal(calls.at(-1).url.pathname, "/api/v1/tokens/M/insider-flow");
   assert.equal(calls.at(-1).url.search, "");
 
+  nextBody = { contract: "sell-quote.v1", chain: "solana", mint: "M", status: "refused", reason: "no_known_pool", reason_detail: null, retryable: false,
+    amount_in_raw: "1000", token_decimals: 6, price_semantics: "snapshot_not_guaranteed", best_pool_by_quote: {}, quotes: [] };
+  assert.deepEqual(await c.token.sellQuote("M", { amount: "1000" }), nextBody);
+  assert.equal(calls.at(-1).method, "GET");
+  assert.equal(calls.at(-1).url.pathname, "/api/v1/tokens/M/sell-quote");
+  assert.equal(calls.at(-1).url.search, "?amount=1000");
+
   await c.wallet.pnl("W", { scope: "recent" });
   assert.equal(calls.at(-1).url.searchParams.get("scope"), "recent");
   await c.wallet.pnl("W");
