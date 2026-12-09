@@ -42,7 +42,9 @@ export type StreamChannel =
   // PRO+, wallet-scoped: REQUIRES filters.wallets — deployer tier + KOL score-state changes
   | "wallet:scores"
   // PRO+, broadcast: every NEW coordinated buy cluster on any token, launch or later (optional filters.mints, min_wallets, min_new_wallets, phases, atomic_only, bundle_events)
-  | "token:bundles";
+  | "token:bundles"
+  // PRO+, both chains: position watch warnings for the tokens you hold (PositionWarningEvent). REQUIRES filters.mints and/or Robinhood Chain filters.addresses (PositionWarningsFilters; one union per connection, cap PRO 25 / ULTRA 100 / BUSINESS 250)
+  | "position:warnings";
 
 /** Every Solana channel, in the server's order. */
 export const STREAM_CHANNELS: readonly StreamChannel[] = [
@@ -63,6 +65,7 @@ export const STREAM_CHANNELS: readonly StreamChannel[] = [
   "token:risk",
   "wallet:scores",
   "token:bundles",
+  "position:warnings",
 ];
 
 /** Event names delivered on those channels (subscribe to a channel, receive these). */
@@ -99,7 +102,9 @@ export type StreamEventName =
   | "deployer:tier_changed"   // on wallet:scores (DeployerTierChangedEvent)
   | "kol:score_state_changed" // on wallet:scores (KolScoreStateChangedEvent)
   | "token:bundle_cluster"    // on token:bundles — one new coordinated buy cluster (TokenBundleClusterEvent)
-  | "token:bundle_exit";      // on token:bundles — that cluster's wallets sold 25/50/90/100 % of their cluster buy (TokenBundleExitEvent)
+  | "token:bundle_exit"       // on token:bundles — that cluster's wallets sold 25/50/90/100 % of their cluster buy (TokenBundleExitEvent)
+  | "position:warning"        // on position:warnings (PositionWarningEvent) — bundle_exit | kol_sell | unlock_available on a token you hold (stable id pw1:…); liquidity_removed | dev_sell are typed but NOT YET EMITTED
+  | "position:status";        // on position:warnings (PositionStatusEvent) — per-source delivery status after subscribe
 
 /** Minimal stream-token shape the client needs (token + ws_url). */
 export interface StreamTokenLike {

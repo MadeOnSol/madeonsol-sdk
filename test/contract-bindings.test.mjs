@@ -253,3 +253,9 @@ test("signal inbox + ack + insider-flow + wallet pnl scope bind the right method
   assert.equal(calls.at(-1).url.searchParams.get("committed_cursor"), "cc");
   assert.equal(calls.at(-1).url.searchParams.get("lookback_s"), "3600");
 });
+
+test("position:warnings is a subscribable channel (position:warning / position:status frames)", async () => {
+  const { STREAM_CHANNELS } = await import("../dist/stream.js");
+  assert.ok(STREAM_CHANNELS.includes("position:warnings"));
+  assert.equal(new Set(STREAM_CHANNELS).size, STREAM_CHANNELS.length, "no duplicate channels");
+});

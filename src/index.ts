@@ -2974,6 +2974,173 @@ export interface TokenBundleExitEvent extends Omit<TokenBundleClusterEvent, "sol
   recent_sells: Array<{ wallet: string; tx_signature: string; tokens: number | null; sol: number | null; at: string }>;
 }
 
+// ── Position watch: WS `position:warnings` (PRO+, both chains, live since 2026-12-09) ──
+
+/**
+ * Warning kinds on `position:warnings`.
+ * Emitted today: `bundle_exit`, `kol_sell`, `unlock_available`.
+ * NOT YET EMITTED (built, server flags off; typed so clients compile against
+ * them ahead of activation, ULTRA+ when they ship): `liquidity_removed`,
+ * `dev_sell`. Handle an unknown `type` gracefully: more kinds can be added.
+ */
+export type PositionWarningType =
+  | "bundle_exit"
+  | "kol_sell"
+  | "unlock_available"
+  /** NOT YET EMITTED (server flag off). ULTRA+ when activated. */
+  | "liquidity_removed"
+  /** NOT YET EMITTED (server flag off). ULTRA+ when activated. */
+  | "dev_sell";
+
+/** Subscribe filters for `position:warnings`: at least one list is REQUIRED; both count toward ONE union per connection (PRO 25 / ULTRA 100 / BUSINESS 250 tokens). */
+export interface PositionWarningsFilters {
+  /** Solana mints. */
+  mints?: string[];
+  /** Robinhood Chain token addresses (lowercased by the server). */
+  addresses?: string[];
+}
+
+/** bundle_exit: the token's bundle cluster sold 25 / 50 / 90 / 100 % of its cluster buy. Severity high at 90 % or more, medium at 50 %, else low. */
+export interface PositionWarningBundleExitDetail {
+  cluster_id: number | null;
+  threshold_pct: number | null;
+  /** A FRACTION 0..1 (not a percentage). */
+  sold_fraction: number | null;
+  wallet_count: number | null;
+}
+
+/** kol_sell (Solana): a tracked KOL sold the token. Severity medium. */
+export interface PositionWarningKolSellSolanaDetail {
+  wallet: string | null;
+  kol_name: string | null;
+  sol_amount: number | null;
+  tx_signature: string | null;
+}
+
+/** kol_sell (Robinhood Chain): a tracked KOL sold the token. Severity medium. */
+export interface PositionWarningKolSellRhcDetail {
+  wallet: string | null;
+  eth_amount: number | null;
+  tx_hash: string | null;
+  log_index: number | null;
+}
+
+/** unlock_available (Solana): a lock / vesting tranche became claimable per its schedule (NOT claimed). Severity medium. */
+export interface PositionWarningUnlockSolanaDetail {
+  lock_account: string | null;
+  program: string | null;
+  unlock_at: string | null;
+  /** Base units, decimal string. */
+  amount_raw: string | null;
+  locked_amount_raw: string | null;
+  decimals: number | null;
+}
+
+/** unlock_available (Robinhood Chain): claimable per the schedule, NOT claimed. Severity medium. */
+export interface PositionWarningUnlockRhcDetail {
+  lock_id: string | null;
+  family: string | null;
+  unlock_at: string | null;
+  /** Base units, decimal string. */
+  amount_raw: string | null;
+  subject: string | null;
+}
+
+/**
+ * liquidity_removed: NOT YET EMITTED (server flag off). A material removal
+ * (at least 25 % of the pool's reserves or ACTIVE liquidity) from a proven
+ * pool. Severity high at 75 % or more, medium at 50 %, else low. The field set
+ * differs per chain; every field may be null.
+ */
+export interface PositionWarningLiquidityRemovedDetail {
+  dex: string | null;
+  pool: string | null;
+  provider: string | null;
+  /** Share of the pool removed, 0..1. */
+  share_removed: number | null;
+  share_basis: "reserves" | "active_liquidity";
+  // Robinhood Chain
+  liquidity_delta?: string | null;
+  block_number?: number | null;
+  tx_hash?: string | null;
+  log_index?: number | null;
+  // Solana
+  token_amount_raw?: string | null;
+  token_share_removed?: number | null;
+  quote_mint?: string | null;
+  quote_amount_raw?: string | null;
+  instruction?: string | null;
+  signature?: string | null;
+  slot?: number | null;
+  // Solana concentrated pools (share_basis "active_liquidity")
+  share_source?: "pool_event" | "post_tx_pool_state" | null;
+  tick_current?: number | null;
+  active_liquidity_removed_raw?: string | null;
+  active_liquidity_before_raw?: string | null;
+}
+
+/**
+ * dev_sell: NOT YET EMITTED (server flag off). The token's proven developer
+ * wallet sold it. Severity high at 5 % of supply or more, medium at 1 %, else
+ * low; medium when the supply share is unknown. Robinhood Chain: decimals, ui
+ * amount and supply share are null.
+ */
+export interface PositionWarningDevSellDetail {
+  deployer_wallet: string | null;
+  signature: string | null;
+  slot: number | null;
+  /** Base units, decimal string. */
+  token_amount_raw: string | null;
+  token_decimals: number | null;
+  token_amount: number | null;
+  quote_amount: number | null;
+  quote_mint: string | null;
+  venue: string | null;
+  /** Percent units (5 = 5 %); null = unknown. */
+  supply_pct: number | null;
+}
+
+/** `data` of a `position:warning` frame on `position:warnings`. */
+export interface PositionWarningEvent {
+  /** Stable `pw1:<source event type>:<source frame id>`, the same on a recovered source event. Dedupe on it. */
+  id: string;
+  type: PositionWarningType;
+  chain: "solana" | "robinhood";
+  /** Solana mint, or lowercased Robinhood Chain address. */
+  token: string;
+  severity: "high" | "medium" | "low";
+  observed_at: string | null;
+  source: { channel: string; event: string; id: string };
+  detail:
+    | PositionWarningBundleExitDetail
+    | PositionWarningKolSellSolanaDetail
+    | PositionWarningKolSellRhcDetail
+    | PositionWarningUnlockSolanaDetail
+    | PositionWarningUnlockRhcDetail
+    | PositionWarningLiquidityRemovedDetail
+    | PositionWarningDevSellDetail;
+}
+
+/** `data` of the `position:status` frame sent after each subscribe on `position:warnings`. */
+export interface PositionStatusEvent {
+  version: number;
+  watching: { mints: number; addresses: number };
+  cap_per_connection: number;
+  sources: Array<{
+    event: string;
+    type: PositionWarningType;
+    chain: "solana" | "robinhood";
+    source_channel: string;
+    /** false = your tier does not receive this source. */
+    delivered: boolean;
+    last_source_event_at: string | null;
+    /** "not_in_v1" today (no warning replay). */
+    replay: string;
+    durable_history: string | null;
+  }>;
+  gap_note?: string;
+}
+
 /** One DEX pool a token trades in. `is_active` distinguishes live pools from
  * parked/drained ones; `liquidity_usd`/`last_price_sol`/`last_swap_at` are null
  * when the pool has no recent on-chain activity. */
@@ -8630,7 +8797,7 @@ export class MadeOnSol {
   }
 
   private _headers(): Record<string, string> {
-    return { Authorization: `Bearer ${this._apiKey}`, Accept: "application/json", "User-Agent": "madeonsol-sdk/4.6.0" };
+    return { Authorization: `Bearer ${this._apiKey}`, Accept: "application/json", "User-Agent": "madeonsol-sdk/4.7.0" };
   }
 
   /**
