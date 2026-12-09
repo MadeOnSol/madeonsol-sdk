@@ -3362,6 +3362,8 @@ export interface TokenHoldersResponse {
   data_contract?: DataContract;
   /** Present only when your tier withheld rows the next tier would disclose. */
   upgrade_hint?: UpgradeHint;
+  /** `source=index` answers only: why `excluded` is empty (the index does not publish excluded owners). */
+  excluded_reason?: string;
 }
 
 /* ── Token locks & vesting (Streamflow / Jupiter Lock / Bonfida) — GET /tokens/{mint}/locks, /tokens/locks, /tokens/unlocks ── */
@@ -8439,6 +8441,30 @@ export interface CopyTradeSubscription {
   source_admission?: CopyTradeSourceAdmission;
   /** Server 2026-10-04 — present only with `operational_state: "monitoring_unavailable"`: e.g. `trade_stream_stale`, `source_producer_stale`, `map_stale`, `engine_state_stale`. */
   monitoring_reasons?: string[];
+  /** Server 2026-12-06 — live delivery of this rule's signals over the last 7 days. `null` = the summary could not be read (unknown), not zero. */
+  delivery_7d?: CopyTradeDelivery7d | null;
+}
+
+/**
+ * Live delivery of a copy-trade rule's signals over the last 7 days (server 2026-12-06).
+ * A signal is created when the source wallet trades and then pushed (WebSocket and/or
+ * webhook); `not_delivered_*` count signals created but not pushed live, by reason.
+ * A rule with no signals in the window has `signals: 0`.
+ */
+export interface CopyTradeDelivery7d {
+  window_days?: number;
+  /** Signals created in the window. */
+  signals?: number;
+  /** Signals written to a live socket or accepted by the webhook. */
+  delivered?: number;
+  /** Created while no WebSocket connection was open. */
+  not_delivered_ws_not_connected?: number;
+  /** Created while a connection was open but not subscribed to the copy-trade channel. */
+  not_delivered_ws_not_subscribed?: number;
+  /** Not delivered for another reason (webhook failure, replay dropped, ...). */
+  not_delivered_other?: number;
+  last_signal_at?: string | null;
+  last_delivered_at?: string | null;
 }
 
 /**

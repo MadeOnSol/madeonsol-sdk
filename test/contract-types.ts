@@ -305,6 +305,17 @@ export const copytradeAnyWallet = {
 export const copytradeMonitoringDown = {
   ...copytradeAnyWallet, operational_state: "monitoring_unavailable", monitoring_reasons: ["trade_stream_stale"],
 } satisfies CopyTradeSubscription;
+// Server 2026-12-06: delivery_7d on every rule; null = unknown, not zero.
+export const copytradeDelivery7d = {
+  ...copytradeAnyWallet,
+  delivery_7d: { window_days: 7, signals: 12, delivered: 9, not_delivered_ws_not_connected: 2, not_delivered_ws_not_subscribed: 1,
+    not_delivered_other: 0, last_signal_at: "2026-12-06T10:00:00Z", last_delivered_at: null },
+} satisfies CopyTradeSubscription;
+export const copytradeDelivery7dUnknown = { ...copytradeAnyWallet, delivery_7d: null } satisfies CopyTradeSubscription;
+// GET /tokens/{mint}/holders?source=index: excluded is empty and says why.
+export const holdersIndexExcluded: Pick<TokenHoldersResponse, "excluded" | "excluded_reason"> = {
+  excluded: [], excluded_reason: "index_does_not_publish_excluded_owners",
+};
 
 // GET /tokens/{mint}/locks (server 2026-10-03): Sablier holder proof + untracked withdrawals.
 export const sablierLockHolder: Pick<TokenLock, "program" | "recipient" | "holder_status" | "last_proven_holder" | "holder_proven_at_slot"> = {
