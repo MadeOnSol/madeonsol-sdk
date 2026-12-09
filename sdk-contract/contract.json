@@ -2,7 +2,7 @@
   "schema": 1,
   "source": "MadeOnSol/madeonsol src/lib/openapi-spec.ts (scripts/generate-sdk-contract.mjs)",
   "api_version": "1.20.0",
-  "contract_hash": "3cca59f14acf6cf21e02a68d5b9f90612fb3543e9d65106a6387648f0eaf5fd6",
+  "contract_hash": "379a4504eb42a05fd32ad1c270bf3da75878b400d49813a5dfbd2150ba5c6603",
   "operation_count": 210,
   "operations": [
     {
@@ -213,6 +213,7 @@
         "items": {
           "subscriptions": [
             "created_at",
+            "delivery_7d",
             "delivery_mode",
             "id",
             "is_active",
@@ -2604,6 +2605,7 @@
         "items": {
           "subscriptions": [
             "created_at",
+            "delivery_7d",
             "delivery_mode",
             "id",
             "is_active",
@@ -3773,6 +3775,7 @@
         "top": [
           "chain",
           "count",
+          "scan",
           "tokens",
           "window"
         ],
@@ -7522,6 +7525,7 @@
           "deployer",
           "disclosed",
           "excluded",
+          "excluded_reason",
           "holders",
           "index",
           "mint",
