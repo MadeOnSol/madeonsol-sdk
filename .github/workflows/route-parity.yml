@@ -17,10 +17,6 @@ jobs:
           node-version: "20"
       - name: Check SDK paths against the live API
         run: node scripts/route-parity-check.mjs
-        # The sell-quote route is live (2026-12-09 21:29 UTC) but the served OpenAPI
-        # does not list it yet. Remove this ALLOW entry once /api/v1/openapi.json does.
-        env:
-          ALLOW: "/tokens/:p/sell-quote"
       # Pinned API contract (sdk-contract/, synced from the monorepo with
       # `node scripts/sync-sdk-contract.mjs <this-repo-dir>`): fails when the
       # SDK lacks an operation or critical response field its policy requires.
